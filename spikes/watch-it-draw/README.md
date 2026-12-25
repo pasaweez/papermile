@@ -1,6 +1,6 @@
 # Watch it draw
 
-Question: can the page show how a Jostle picture is made, and still look like a sheet of paper?
+Question: can the page show how a Papermile picture is made, and still look like a sheet of paper?
 
 Yes, on a computer. The page shows one sheet. Dust slowly fills it while the numbers go up and the route line grows. Phones are not tested.
 

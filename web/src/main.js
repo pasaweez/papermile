@@ -60,7 +60,7 @@ async function save() {
   dust.show(1, look, true);
   c.getContext("2d").drawImage($("dust"), (X + M) * k, (Y + M) * k, B * k, B * k);
   o.getContext("2d").drawImage(c, -X * k, -Y * k);
-  return new Promise((done) => o.toBlob((b) => done(new File([b], "jostle.png", { type: "image/png" })), "image/png"));
+  return new Promise((done) => o.toBlob((b) => done(new File([b], "papermile.png", { type: "image/png" })), "image/png"));
 }
 async function keep() {
   const file = picture ?? (await save());

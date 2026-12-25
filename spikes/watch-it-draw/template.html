@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jostle: watch it draw</title>
+<title>Papermile: watch it draw</title>
 <style>
 @font-face{font-family:Hand;src:url(data:font/woff2;base64,FONT64) format("woff2");font-weight:400 700}
 html{background:#e6e8e7;color:#26282a;font-family:system-ui,sans-serif}
@@ -100,7 +100,7 @@ const go=()=>{held=false;$("pause").textContent="hold"};
   b.onclick=()=>{set=n;[...$("sets").children].forEach((x)=>x.setAttribute("aria-pressed",x===b));show()};$("sets").append(b)}
  $("again").onclick=()=>{T=0;go()};$("skip").onclick=()=>{T=END;go();show()};
  $("pause").onclick=()=>{held=!held;$("pause").textContent=held?"go on":"hold"};
- $("keep").onclick=()=>{const c=document.createElement("canvas"),k=20;c.width=VW*k;c.height=VH*k;draw(c.getContext("2d"),VW*k,END,main,set);const o=document.createElement("canvas");o.width=CW*k;o.height=CH*k;o.getContext("2d").drawImage(c,-X*k,-Y*k);o.toBlob((b)=>{const a=document.createElement("a");a.download="jostle.png";a.href=URL.createObjectURL(b);a.click()})};
+ $("keep").onclick=()=>{const c=document.createElement("canvas"),k=20;c.width=VW*k;c.height=VH*k;draw(c.getContext("2d"),VW*k,END,main,set);const o=document.createElement("canvas");o.width=CW*k;o.height=CH*k;o.getContext("2d").drawImage(c,-X*k,-Y*k);o.toBlob((b)=>{const a=document.createElement("a");a.download="papermile.png";a.href=URL.createObjectURL(b);a.click()})};
  const q=new URLSearchParams(location.search).get("t");if(q!==null){T=+q;held=true}else if(still)T=END;
  size();addEventListener("resize",size);last=performance.now();requestAnimationFrame(tick);window.ready=true})();
 </script></body></html>

@@ -1,6 +1,6 @@
-# Jostle
+# Papermile
 
-Jostle turns a run file into a pastel picture. Give it a FIT file, and dust slowly fills a sheet of paper while the distance, pace, heart rate, and route grow with it. At the end you keep the sheet as a PNG.
+Papermile turns a run file into a picture on paper. Give it a FIT file, and dust slowly fills a sheet of paper while the distance, pace, heart rate, and route grow with it. At the end you keep the sheet as a PNG.
 
 ![A made-up run fills the sheet](spikes/watch-it-draw/storyboard.png)
 
