@@ -60,6 +60,7 @@ export function dust(canvas) {
       shown = key;
       gl.uniform1f(at("p"), p); gl.uniform3fv(at("ground"), PAPERS[paper].ground.map((v) => v / 255)); gl.uniform3fv(at("ink"), SETS[set].flatMap(rgb).map((v) => v / 255));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      canvas.style.visibility = "visible";
     },
     /** Paper with no colour on it, for the border of the card. */
     blank(paper) {
