@@ -1,0 +1,12 @@
+node_modules/
+dist/
+scratch/
+.env
+.env.*
+.claude/settings.local.json
+CLAUDE.local.md
+.DS_Store
+# Run files hold GPS routes and heart rate
+*.fit
+*.gpx
+*.tcx
