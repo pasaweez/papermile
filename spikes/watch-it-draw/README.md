@@ -20,6 +20,8 @@ Open `index.html` in a browser. It is one file and needs no server. The run, the
 - An earlier version showed the box and five 3D sticks. The sticks hid the picture and looked like toys, so they are gone. A second version shook the sheet with each step. The owner wanted smooth growth, so the shake is gone too.
 - Drawing one frame took 7 ms (median), 9 ms (95th percentile), and 22 ms at most in Chromium on an Apple M3, at 1056 x 1202 pixels. At 60 frames a second there are 16.7 ms for each. Repainting the whole sheet each time took about 34 ms.
 
+- A real run file also works. The distance, pace, and heart rate on the card come from the file and grow with it. The time in motion counts only seconds faster than 0.7 m/s. On one run this gave the same pace as Strava, and the time was 3 seconds longer. The real run is not in this repo.
+
 ## Limits
 
 - The recording is made ahead of time. The page does not run the physics.
@@ -28,4 +30,4 @@ Open `index.html` in a browser. It is one file and needs no server. The run, the
 
 ## Build
 
-Install `../physics-in-browser`, make a WOFF2 file of [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) (its licence is in `OFL.txt`), then run `node record.mjs caveat.woff2`.
+Install `../physics-in-browser`, make a WOFF2 file of [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) (its licence is in `OFL.txt`), then run `node record.mjs caveat.woff2`. Add a run file in JSON and an output path to use another run. Keep a real run in `scratch/`.
