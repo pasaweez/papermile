@@ -5,8 +5,10 @@ body { margin: 0; }
 main { max-width: 540px; margin: auto; padding: 14px 16px 28px; text-align: center; }
 h1 { font: 600 40px/1 Hand; margin: 4px 0 0; }
 #lead { font: 500 24px/1.2 Hand; margin: 4px 0 0; }
-#stage { display: block; width: min(100%, calc((100svh - 250px) * 94 / 107)); min-width: min(100%, 300px); aspect-ratio: 94 / 107; margin: auto; }
-body.over #stage { outline: 2px dashed #5d6268; outline-offset: -8px; }
+#sheet { position: relative; width: min(100%, calc((100svh - 250px) * 94 / 107)); min-width: min(100%, 300px); aspect-ratio: 94 / 107; margin: auto; }
+#stage { display: block; width: 100%; height: 100%; }
+#dust { position: absolute; left: calc(100% * 12 / 94); top: calc(100% * 11 / 107); width: calc(100% * 70 / 94); height: calc(100% * 70 / 107); } /* the 70 mm picture on the 94 x 107 mm view */
+body.over #sheet { outline: 2px dashed #5d6268; outline-offset: -8px; }
 #state { min-height: 1.5em; margin: 0; }
 #state.bad { color: #9b2c2c; }
 .row { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: center; align-items: center; }
