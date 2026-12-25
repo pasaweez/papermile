@@ -17,9 +17,9 @@ export function Sheet({
     <div
       className={`@container relative mx-auto aspect-94/107 w-[min(100%,calc((100svh-250px)*94/107))] min-w-[min(100%,300px)] ${over ? 'outline-2 -outline-offset-8 outline-[#5d6268] outline-dashed' : ''}`}
     >
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an img cannot be drawn on */}
       <canvas
         ref={stage}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an img cannot be drawn on
         role="img"
         aria-label="A sheet of paper. Pastel dust slowly fills it while the distance, pace and heart rate go up and the route line grows."
         className="plain-sheet block size-full"

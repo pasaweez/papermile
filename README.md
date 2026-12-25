@@ -36,11 +36,13 @@ pnpm dev
 
 ## Folders
 
-- `apps/web/` is the site. `src/engine/` makes the picture and knows nothing about the page.
+- `apps/web/` is the site. `src/engine/` makes the picture in plain TypeScript and web workers, and knows nothing about the page. `src/features/film/` is the React page. React does no work while the dust moves.
 - `specs/` holds the [concept](specs/website/spec.md) and the [move to React](specs/react/spec.md).
-- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md) [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
+- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md), [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
 
 ## Credits
+
+The folders, the lint rules, and the libraries come from [react-nestjs-boilerplate](https://github.com/pasaweez/react-nestjs-boilerplate), without the parts a page with no server does not need.
 
 The idea comes from [Rundom Art](https://www.instagram.com/reel/DhFULkRh6sT/), who runs with real pastels and paper in a box. The lettering is [Caveat](https://github.com/googlefonts/caveat), under the SIL Open Font License.
 

@@ -8,3 +8,6 @@ The plan is in [spec.md](spec.md). This file says what was decided on the way, a
 | 2 | The hash of the grains is not kept in CI. | A browser test saves the picture twice and compares it with itself. A fixed hash can differ between processors. |
 | 3 | The engine sends codes for a bad file, and the page has the words. | A second language needs only the page. |
 | 4 | The comparison tool lives in `spikes/react-parity/`. | It needs a build of the old page, so it is not part of the checks. |
+| 5 | The build renders the page to HTML and puts the CSS in `index.html`. | React made the first paint wait for its script. Now the first sheet needs one file. First paint is 208 ms, against 176 ms for the old page. The limit was 225. |
+| 6 | The sample file loads early, at low priority. | The dust starts at 501 ms, against 420 ms. The limit was 550. |
+| 7 | No Lingui, TanStack Query, Router, or `cn` from the boilerplate. | There is one page, one language, and no server. Together they add about 42 KB. Lingui comes with a Thai page. |
