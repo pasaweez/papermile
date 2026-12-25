@@ -14,13 +14,13 @@ function write(g,text,x,y,size){ // each digit has its own slot and its own smal
 export function at(T){ // share of the run, 0 to 1: a slow start, a steady middle, a slow end
  const t=Math.min(RUN,Math.max(0,T-T0)),up=(x)=>x>=SOFT?x-SOFT/2:SOFT*((x/SOFT)**3-(x/SOFT)**4/2);return(t<=RUN/2?up(t):RUN-SOFT-up(RUN-t))/(RUN-SOFT)}
 /** The empty card with its shadow. It never changes, so it is drawn once and then copied. */
-export function card(w, blank, paper) {
+export function card(w, blank, paper) { // blank is null until the grain of the paper is ready
  const c=document.createElement("canvas"),g=c.getContext("2d"),k=w/VW;c.width=w;c.height=Math.round(w*VH/VW);g.setTransform(k,0,0,k,0,0);g.translate(X,Y);
  g.save();g.shadowColor="rgba(20,28,36,.22)";g.shadowBlur=3.6*k;g.shadowOffsetY=1.3*k;g.fillStyle=`rgb(${PAPERS[paper].ground})`;g.fillRect(0,0,CW,CH);g.restore();
- g.beginPath();g.rect(0,0,CW,CH);g.clip();g.drawImage(blank,0,0,CH,CH);return c}
+ g.beginPath();g.rect(0,0,CW,CH);g.clip();if(blank)g.drawImage(blank,0,0,CH,CH);return c}
 /** Everything but the dust. back is from card(), data is the card of the run. */
 export function draw(g, w, T, back, data, { set, paper, map }) {
- const k=w/VW;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.drawImage(back,0,0);g.setTransform(k,0,0,k,0,0);
+ const k=w/VW;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.drawImage(back,0,0);if(!data)return;g.setTransform(k,0,0,k,0,0);
  const p=at(T),{ink}=PAPERS[paper];
  g.save();g.translate(X,Y);
  g.fillStyle=g.strokeStyle=ink;const mm=(v)=>String(Math.floor(v/60))+":"+String(Math.floor(v%60)).padStart(2,"0");

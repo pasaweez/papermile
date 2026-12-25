@@ -6,7 +6,7 @@ import { at, B, card, draw, M, CH, CW, END, T1, VH, VW, X, Y } from "./film.js";
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), g = stage.getContext("2d"), look = { set: "sea", paper: "white", map: true };
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let art = null, mine = false, T = 0, last = 0, held = false, toEnd = false, stop = null, picture = null, timer = 0, load = 0, flowing = false, back = null, backKey = "", dust;
+let art = null, mine = false, T = 0, last = 0, held = false, toEnd = false, stop = null, picture = null, timer = 0, load = 0, flowing = false, back = null, backKey = "", dust, lettering = false, grained = false;
 const blanks = {};
 try { dust = makeDust($("dust")); } catch (e) { $("state").textContent = "This browser cannot draw the dust, because WebGL is off."; throw e; }
 
@@ -19,11 +19,11 @@ function enough(have, now) {
 }
 function say(text, bad = false) { if ($("state").textContent !== text) $("state").textContent = text; $("state").classList.toggle("bad", bad); }
 function show() {
-  if (!art || !dust.paper) return;
-  const key = look.paper + stage.width;
-  if (backKey !== key) { backKey = key; back = card(stage.width, blanks[look.paper] ??= dust.blank(look.paper), look.paper); }
-  draw(g, stage.width, T, back, art.card, look);
-  dust.show(at(T), look);
+  const key = [look.paper, stage.width, dust.paper].join();
+  if (backKey !== key) { backKey = key; back = card(stage.width, dust.paper ? (blanks[look.paper] ??= dust.blank(look.paper)) : null, look.paper); }
+  draw(g, stage.width, T, back, lettering ? art?.card : null, look);
+  if (dust.paper) dust.show(at(T), look);
+  if (!art) return;
   const done = T >= T1;
   $("keep").hidden = !(done && mine); $("again").hidden = !done; $("hold").hidden = $("skip").hidden = done;
 }
@@ -47,8 +47,8 @@ function tick(now) {
       if (T >= END) finish();
     } else if (mine) say(`Shaking the pastels: ${art.got.filter(Boolean).length} of ${PARTS}`);
   }
-  if (art && !backKey) show(); // the first sheet, as soon as the paper is there
-  else if (art) dust.show(at(T), look); // new grains can arrive while the film waits or after it ends
+  if (dust.paper && !grained) { grained = true; show(); } // the sheet gets its grain
+  else if (dust.paper) dust.show(at(T), look); // new grains can arrive while the film waits or after it ends
   requestAnimationFrame(tick);
 }
 function play(from = 0) { T = from; held = false; $("hold").textContent = "hold"; toEnd = still.matches; picture = null; show(); }
@@ -103,7 +103,7 @@ async function sample() {
     for (let i = from, o = 0; i < end; i++) { e[o++] = (m[i * 3] / 255) * 0.07; e[o++] = (m[i * 3 + 1] / 255) * 0.07; e[o++] = m[i * 3 + 2] >> 5; e[o++] = 10 ** ((m[i * 3 + 2] & 31) / 5 - 9); }
     return e;
   });
-  if (id === load && !art) { dust.start(0.3, 1); parts.forEach((e, i) => dust.part(i, e)); art = { got: parts.map(() => 1), card: d.card }; play(); }
+  if (id === load && !art) { dust.start(0.3, 1); parts.forEach((e, i) => dust.part(i, e)); art = { got: parts.map(() => 1), card: d.card }; play(1.8); } // skips the empty start
 }
 
 for (const n in SETS) {
@@ -134,7 +134,7 @@ addEventListener("dragover", (e) => { if (files(e)) e.preventDefault(); });
 addEventListener("drop", (e) => { if (!files(e)) return; e.preventDefault(); inside = 0; document.body.classList.remove("over"); open(e.dataTransfer.files[0]); });
 addEventListener("resize", size);
 
-await document.fonts.load("500 20px Hand");
-size();
+size(); // the sheet is there before anything else
+document.fonts.load("500 20px Hand").finally(() => { lettering = true; show(); });
 requestAnimationFrame((now) => { last = now; tick(now); });
 sample().catch((e) => { console.error(e); if (!art) say("The sample did not load, but you can still choose a run file.", true); });
