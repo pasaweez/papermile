@@ -4,7 +4,7 @@
   "options": {
     "typeAware": true
   },
-  "ignorePatterns": ["scratch/**", "spikes/**", "apps/web/src/main.js"],
+  "ignorePatterns": ["scratch/**", "spikes/**"],
   "rules": {
     "typescript/ban-ts-comment": "error",
     "no-array-constructor": "error",

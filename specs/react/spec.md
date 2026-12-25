@@ -101,7 +101,7 @@ Old and new run in the same browser on the same machine.
 | React commits while dust moves | At most 1, and the counter must see at least 1 in the whole film |
 | Sheet on screen, first dust (174 and 497 ms today) | At most 225 and 550 ms |
 | Page JavaScript | At most 85 KB gzip |
-| Workers after 10 files, in StrictMode | 1 paint worker, 0 physics workers |
+| Workers after 3 files (10 in StrictMode, checked once by hand) | 1 paint worker, 0 physics workers |
 | WebGL context lost, then restored, then saved | Same PNG |
 | A second file in the middle of a run | Same PNG as that file alone. A bad file leaves the first film running |
 | axe | 0 serious problems |

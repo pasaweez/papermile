@@ -1,5 +1,7 @@
 # Papermile
 
+**[Try it](https://papermile.helix-code-labs.com)**
+
 Papermile turns a run file into a picture on paper. Give it a FIT file, and dust slowly fills a sheet of paper while the distance, pace, heart rate, and route grow with it. At the end you keep the sheet as a PNG.
 
 ![A made-up run fills the sheet](spikes/watch-it-draw/storyboard.png)
@@ -32,17 +34,23 @@ pnpm dev
 
 ## Not done yet
 
+- The page is tested in Chromium. Only the version before React was tried on an iPhone, and Safari on a Mac was not tested.
+- The date on the card uses the time zone of your device, not the one of the run.
+- A file with several sports in it can show a wrong distance.
+- A screen reader does not get the numbers on the card.
 - There is one card shape. Tall, wide, and story shapes are planned.
 
 ## Folders
 
-- `apps/web/` is the site. `src/engine/` makes the picture and knows nothing about the page.
+- `apps/web/` is the site. `src/engine/` makes the picture in plain TypeScript and web workers, and knows nothing about the page. `src/features/film/` is the React page. React does no work while the dust moves.
 - `specs/` holds the [concept](specs/website/spec.md) and the [move to React](specs/react/spec.md).
-- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md) [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
+- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md), [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
 
 ## Credits
 
-The idea comes from [Rundom Art](https://www.instagram.com/reel/DhFULkRh6sT/), who runs with real pastels and paper in a box. The lettering is [Caveat](https://github.com/googlefonts/caveat), under the SIL Open Font License.
+The folders, the lint rules, and the libraries come from [react-nestjs-boilerplate](https://github.com/pasaweez/react-nestjs-boilerplate), without the parts a page with no server does not need.
+
+The idea comes from [Rundom Art](https://www.instagram.com/reel/DhFULkRh6sT/), who runs with real pastels and paper in a box. The lettering is [Caveat](https://github.com/googlefonts/caveat), under the SIL Open Font License. The site ships the [licences](apps/web/public/licenses.txt) of the code it uses.
 
 ## License
 
