@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics in the browser</title>
+<style>
+  body { margin: 0 auto; max-width: 720px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; background: #eceae4; color: #2d2d32; }
+  button { font: inherit; padding: 12px 20px; border: 0; border-radius: 8px; background: #2d2d32; color: #fff; }
+  button:disabled { opacity: .5; }
+  canvas { width: 100%; margin-top: 16px; background: #faf9f5; aspect-ratio: 7 / 5; }
+  pre { font-size: 12px; white-space: pre-wrap; }
+</style>
+<h1>Shake the box</h1>
+<p>Five pastel sticks bounce in a box for a made-up 45 minute run. Nothing leaves this device.</p>
+<button id="go">Shake</button>
+<p id="state" role="status">Ready</p>
+<canvas id="art" role="img" aria-label="Pastel picture"></canvas>
+<pre id="numbers"></pre>
+<script type="module" src="main.js"></script>
+</html>
