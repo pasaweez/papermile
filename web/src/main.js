@@ -1,18 +1,29 @@
 import sampleUrl from "./sample.json?url";
 import { PARTS, shake, share, strength, warm } from "./shake.js";
-import { SETS, sheet } from "./paper.js";
-import { at, draw, CH, CW, END, T1, VH, VW, X, Y } from "./film.js";
+import { SETS, dust as makeDust } from "./paper.js";
+import { at, B, card, draw, M, CH, CW, END, T1, VH, VW, X, Y } from "./film.js";
 
 const $ = (id) => document.getElementById(id);
-const stage = $("stage"), g = stage.getContext("2d"), paper = sheet(), look = { set: "sea", paper: "white", map: true };
+const stage = $("stage"), g = stage.getContext("2d"), look = { set: "sea", paper: "white", map: true };
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let art = null, mine = false, T = 0, last = 0, held = false, toEnd = false, stop = null, picture = null, timer = 0, load = 0;
+let art = null, mine = false, T = 0, last = 0, held = false, toEnd = false, stop = null, picture = null, timer = 0, load = 0, flowing = false, back = null, backKey = "", dust;
+const blanks = {};
+try { dust = makeDust($("dust")); } catch (e) { $("state").textContent = "This browser cannot draw the dust, because WebGL is off."; throw e; }
 
-const ready = () => { let n = 0; while (n < PARTS && art.parts[n]) n++; return n; }; // parts that are there, without a gap
+// Starts the film only when the physics will stay ahead of it, so the film does not stop in the middle
+function enough(have, now) {
+  if (have === PARTS) return true;
+  const n = art.got.filter(Boolean), left = PARTS - n.length;
+  if (have < 3 || n.length < 6) return false;
+  return (left * (now - Math.min(...n))) / (n.length - 1) < 8000;
+}
 function say(text, bad = false) { if ($("state").textContent !== text) $("state").textContent = text; $("state").classList.toggle("bad", bad); }
 function show() {
-  if (!art) return;
-  draw(g, stage.width, T, paper, art, look, !held);
+  if (!art || !dust.paper) return;
+  const key = look.paper + stage.width;
+  if (backKey !== key) { backKey = key; back = card(stage.width, blanks[look.paper] ??= dust.blank(look.paper), look.paper); }
+  draw(g, stage.width, T, back, art.card, look);
+  dust.show(at(T), look);
   const done = T >= T1;
   $("keep").hidden = !(done && mine); $("again").hidden = !done; $("hold").hidden = $("skip").hidden = done;
 }
@@ -27,22 +38,27 @@ function finish() { // builds the picture file before the tap, because phones al
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (art && !held && T < END) {
-    const have = ready();
-    const next = toEnd ? (have === PARTS ? END : T) : Math.min(END, T + dt);
+    const have = dust.ready;
+    flowing ||= enough(have, now);
+    const next = !flowing ? T : toEnd ? (have === PARTS ? END : T) : Math.min(END, T + dt);
     if (next > T && at(next) * PARTS <= have) { // never ahead of the physics
       T = next; show();
       if (mine) say("");
       if (T >= END) finish();
-    } else if (mine) say(`Shaking the pastels: ${art.parts.filter(Boolean).length} of ${PARTS}`);
+    } else if (mine) say(`Shaking the pastels: ${art.got.filter(Boolean).length} of ${PARTS}`);
   }
+  if (art && !backKey) show(); // the first sheet, as soon as the paper is there
+  else if (art) dust.show(at(T), look); // new grains can arrive while the film waits or after it ends
   requestAnimationFrame(tick);
 }
 function play(from = 0) { T = from; held = false; $("hold").textContent = "hold"; toEnd = still.matches; picture = null; show(); }
 
-function save() {
+async function save() {
   const k = 20, c = document.createElement("canvas"), o = document.createElement("canvas");
   c.width = VW * k; c.height = VH * k; o.width = CW * k; o.height = CH * k;
-  draw(c.getContext("2d"), c.width, END, paper, art, look);
+  draw(c.getContext("2d"), c.width, END, card(c.width, blanks[look.paper], look.paper), art.card, look);
+  dust.show(1, look, true);
+  c.getContext("2d").drawImage($("dust"), (X + M) * k, (Y + M) * k, B * k, B * k);
   o.getContext("2d").drawImage(c, -X * k, -Y * k);
   return new Promise((done) => o.toBlob((b) => done(new File([b], "jostle.png", { type: "image/png" })), "image/png"));
 }
@@ -65,9 +81,10 @@ async function open(file) {
     const run = await readRun(await file.arrayBuffer());
     if (id !== load) return; // a newer file came in
     stop?.();
-    const next = { parts: [], fraction: share(run.seconds), strength: strength(run), card: run.card };
-    stop = shake(run, (i, part) => { next.parts[i] = part; }, (e) => { console.error(e); if (art === next) { held = true; say("The physics did not start in this browser. Try a newer one.", true); } });
-    art = next; mine = true;
+    const next = { got: [], card: run.card };
+    dust.start(share(run.seconds), strength(run));
+    stop = shake(run, (i, part) => { next.got[i] = performance.now(); dust.part(i, part); }, (e) => { console.error(e); if (art === next) { held = true; say("The physics did not start in this browser. Try a newer one.", true); } });
+    art = next; mine = true; flowing = false;
     $("sample").hidden = true; $("choose").textContent = "another run"; $("map").hidden = !run.card.route.length;
     play();
   } catch (e) {
@@ -86,7 +103,7 @@ async function sample() {
     for (let i = from, o = 0; i < end; i++) { e[o++] = (m[i * 3] / 255) * 0.07; e[o++] = (m[i * 3 + 1] / 255) * 0.07; e[o++] = m[i * 3 + 2] >> 5; e[o++] = 10 ** ((m[i * 3 + 2] & 31) / 5 - 9); }
     return e;
   });
-  if (id === load && !art) { art = { parts, fraction: 0.3, strength: 1, card: d.card }; play(); }
+  if (id === load && !art) { dust.start(0.3, 1); parts.forEach((e, i) => dust.part(i, e)); art = { got: parts.map(() => 1), card: d.card }; play(); }
 }
 
 for (const n in SETS) {

@@ -33,7 +33,7 @@ pnpm dev
 
 ## Not done yet
 
-- Nobody has tested it on a phone.
+- The first version stuttered on a phone. The new one does far less work for each frame, but it is not confirmed on a phone yet.
 - There is one card shape. Tall, wide, and story shapes are planned.
 
 ## Folders

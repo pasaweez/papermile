@@ -1,7 +1,9 @@
 // Shakes a run in workers. The parts arrive in the order of the run, or nearly.
 export const PARTS = 24;
 let pool = null;
-const make = () => Array.from({ length: Math.min(4, navigator.hardwareConcurrency || 2) }, () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
+// Two cores stay free: one for the page and one for the paint
+const size = () => Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));
+const make = () => Array.from({ length: size() }, () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
 /** Starts to download the engine before the file is there. */
 export function warm() { pool ??= make(); }
 /** Share of the run that is simulated. A long run gets a smaller share, so the work stays about the same. */

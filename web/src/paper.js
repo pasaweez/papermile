@@ -1,63 +1,73 @@
-// The sheet. Pastel fills the high points of the paper first, so thin colour looks like dust.
-import { BOX, random } from "./sim.js";
-import { PARTS } from "./shake.js";
+// The dust on the page. A worker says when each grain takes colour, and the graphics chip shows it, so a frame costs almost nothing.
 export const PX = 980;
 export const SETS = {
   sea: ["#2f7fa8", "#1f5a8a", "#58aeb8", "#9fd0d2", "#173b63"], forest: ["#2f8f66", "#1c6b50", "#6fb48a", "#a9c97f", "#12453a"],
   lavender: ["#8a72b8", "#66509a", "#b295cf", "#d8b4d6", "#41336e"], sunset: ["#e2734f", "#c94f58", "#f0a35e", "#f6c98a", "#8f3550"],
   earth: ["#a9674a", "#7d4836", "#c98f63", "#dfbd8c", "#4d2f29"], mist: ["#6f8296", "#4e6076", "#98a8b4", "#c3cbd0", "#2c3a4c"] };
 export const PAPERS = { white: { ground: [250, 250, 248], ink: "#34373b" }, black: { ground: [38, 39, 42], ink: "#e3e2dd" } };
-const WEAR = 10e-6, GAIN = 6.85, JITTER = 0.0022; // tuned by eye
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-function blur(src,w,r){const n=Math.ceil(3*r),k=[];let s=0;for(let i=-n;i<=n;i++){k.push(Math.exp(-((i/r)**2)/2));s+=k[i+n]}
- const pass=(a,st,nx)=>{const o=new Float32Array(a.length);for(let l=0;l<w;l++)for(let i=0;i<w;i++){let v=0;for(let j=-n;j<=n;j++){let q=i+j;if(q<0)q=-q;else if(q>=w)q=2*w-2-q;v+=k[j+n]/s*a[l*nx+q*st]}o[l*nx+i*st]=v}return o};return pass(pass(src,1,w),w,1)}
-function rank(a){let lo=1/0,hi=-1/0;for(const v of a){if(v<lo)lo=v;if(v>hi)hi=v}const n=new Uint32Array(8193),at=(v)=>Math.floor((v-lo)/(hi-lo)*8191);for(const v of a)n[at(v)+1]++;for(let i=1;i<8193;i++)n[i]+=n[i-1];return a.map((v)=>n[at(v)]/a.length)}
-const R=random(7),noise=()=>Float32Array.from({length:PX*PX},R),coarse=blur(noise(),PX,3);
-const tooth=rank(blur(noise(),PX,.75).map((v,i)=>v+.5*coarse[i])),pick=rank(blur(noise(),PX,.8));
-const KN=5,KER=[];{let s=0;for(let y=-KN;y<=KN;y++)for(let x=-KN;x<=KN;x++){const v=Math.exp(-(x*x+y*y)/8);KER.push(v);s+=v}KER.forEach((v,i)=>KER[i]=v/s)}
 
-/** A sheet that grows. parts is a list of 24 contact lists; fraction is the share of the run they cover. */
-export function sheet() {
-  const c = document.createElement("canvas"); c.width = c.height = PX;
-  const g = c.getContext("2d"), img = g.createImageData(PX, PX), lay = [0, 1, 2, 3, 4].map(() => new Float32Array(PX * PX));
-  let source = null, k = 0, n = 0, rnd, look = "", row = 0, clean = 0;
-  return {
-    canvas: c,
-    /** Shows the first p of the run. live: new colour shows in 4 bands, one for each frame, so a frame stays short. */
-    to(p, art, set, paper, live) {
-      const z = Math.min(PARTS - 1, Math.floor(p * PARTS)), end = Math.round((p * PARTS - z) * ((art.parts[z]?.length ?? 0) / 4));
-      const again = source !== art.parts || z < k || (z === k && end < n), same = look === set + paper;
-      if (!again && same && z === k && end === n && clean >= 4) return c;
-      if (again) { lay.forEach((l) => l.fill(0)); source = art.parts; k = n = 0; rnd = random(1); }
-      const before = [k, n].join();
-      for (; k <= z; k++, n = 0) {
-        const e = art.parts[k] ?? [], stop = k === z ? end : e.length / 4;
-        for (; n < stop; n++) {
-          const i = n * 4, L = lay[e[i + 2]], w = (e[i + 3] * GAIN * art.strength) / 12 / art.fraction;
-          for (let j = 0; j < 12; j++) { // an edge rubs an area, not a point
-            const x = Math.floor(((e[i] + JITTER * rnd.normal()) / BOX.x) * PX), y = Math.floor((1 - (e[i + 1] + JITTER * rnd.normal()) / BOX.y) * PX);
-            if (x < KN || y < KN || x >= PX - KN || y >= PX - KN) continue;
-            for (let b = -KN, q = 0; b <= KN; b++) for (let a = -KN, o = (y + b) * PX + x - KN; a <= KN; a++) L[o++] += w * KER[q++];
-          }
-        }
-        if (k === z) break;
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const FADE = 0.025; // share of the run in which one grain appears
+const SHADER = `precision highp float;
+uniform sampler2D grains; uniform float p; uniform vec3 ground, ink[5];
+void main() {
+  vec4 g = texture2D(grains, vec2(gl_FragCoord.x, ${PX}.0 - gl_FragCoord.y) / ${PX}.0);
+  float born = g.r * 255.0 / 254.0, full = born > 1.002 ? 0.0 : g.g * clamp((p * (1.0 + ${FADE}) - born) / ${FADE}, 0.0, 1.0);
+  int n = int(g.b * 255.0 + 0.5);
+  vec3 c = n == 0 ? ink[0] : n == 1 ? ink[1] : n == 2 ? ink[2] : n == 3 ? ink[3] : ink[4];
+  gl_FragColor = vec4(mix(ground + (g.a - 0.5) * 7.0 / 255.0, c, full), 1.0);
+}`;
+
+export function dust(canvas) {
+  canvas.width = canvas.height = PX;
+  const worker = new Worker(new URL("./paint.js", import.meta.url), { type: "module" });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
+  if (!gl) throw new Error("no WebGL");
+  let at, grains = null, id = 0, coming = 0, row = PX, shown = "";
+  const BAND = PX / 4;
+  function setup() {
+    const program = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, "attribute vec2 v; void main() { gl_Position = vec4(v, 0.0, 1.0); }"], [gl.FRAGMENT_SHADER, SHADER]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s);
+    }
+    gl.linkProgram(program); gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.bindAttribLocation(program, 0, "v"); gl.linkProgram(program); gl.useProgram(program); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PX, PX, 0, gl.RGBA, gl.UNSIGNED_BYTE, grains);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    at = (n) => gl.getUniformLocation(program, n); shown = "";
+  }
+  setup();
+  canvas.addEventListener("webglcontextlost", (e) => e.preventDefault()); // phones do this to a page in the background
+  canvas.addEventListener("webglcontextrestored", setup);
+  worker.onmessage = ({ data: m }) => { if (m.id === id || !grains) { grains = m.grains; coming = m.id === id ? m.done : 0; row = 0; } };
+  const self = {
+    /** How many of the 24 parts can be shown. */
+    ready: 0,
+    get paper() { return grains !== null; },
+    start(fraction, strength) { self.ready = coming = 0; worker.postMessage({ start: { id: ++id, fraction, strength } }); },
+    part(index, part) { worker.postMessage({ index, part }, [part.buffer]); },
+    /** Shows the first p of the run. now: do not spread new grains over 4 frames. */
+    show(p, { set, paper }, now = false) {
+      while (grains && row < PX) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, PX, BAND, gl.RGBA, gl.UNSIGNED_BYTE, grains.subarray(row * PX * 4, (row + BAND) * PX * 4));
+        shown = ""; if ((row += BAND) === PX) self.ready = coming;
+        if (!now) break;
       }
-      const all = !live || again || !same, y0 = all ? 0 : row, y1 = all ? PX : row + PX / 4;
-      clean = all ? 4 : [k, n].join() === before ? clean + 1 : 1; row = (row + PX / 4) % PX; look = set + paper;
-      const col = SETS[set].map(rgb), ground = PAPERS[paper].ground, d = img.data, [l0, l1, l2, l3, l4] = lay;
-      for (let i = y0 * PX, o = i * 4; i < y1 * PX; i++, o += 4) {
-        const sum = l0[i] + l1[i] + l2[i] + l3[i] + l4[i], grain = (tooth[i] - 0.5) * 7;
-        let ink = 0, j = 0;
-        if (sum > 0) ink = Math.min(1, Math.max(0, (1 - Math.exp(-sum / WEAR) - tooth[i]) * 6));
-        if (ink) { const v = pick[i] * sum; let s = l0[i]; if (s < v) { s += l1[i]; j = 1; if (s < v) { s += l2[i]; j = 2; if (s < v) { s += l3[i]; j = 3; if (s < v) j = 4; } } } }
-        for (let m = 0; m < 3; m++) d[o + m] = (ground[m] + grain) * (1 - ink) + col[j][m] * ink;
-        d[o + 3] = 255;
-      }
-      g.putImageData(img, 0, 0, 0, y0, PX, y1 - y0);
+      const key = [p, set, paper].join();
+      if (key === shown && !now) return;
+      shown = key;
+      gl.uniform1f(at("p"), p); gl.uniform3fv(at("ground"), PAPERS[paper].ground.map((v) => v / 255)); gl.uniform3fv(at("ink"), SETS[set].flatMap(rgb).map((v) => v / 255));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    /** Paper with no colour on it, for the border of the card. */
+    blank(paper) {
+      const c = document.createElement("canvas"), g = c.getContext("2d"), d = new ImageData(PX, PX), { ground } = PAPERS[paper]; c.width = c.height = PX;
+      for (let o = 0; o < d.data.length; o += 4) { const v = (grains[o + 3] / 255 - 0.5) * 7; for (let m = 0; m < 3; m++) d.data[o + m] = ground[m] + v; d.data[o + 3] = 255; }
+      g.putImageData(d, 0, 0);
       return c;
     },
   };
+  return self;
 }
-const EMPTY = { parts: [], fraction: 1, strength: 1 }, bare = {};
-/** Paper with no colour on it, for the border of the card. */
-export const blank = (paper) => (bare[paper] ??= sheet().to(0, EMPTY, "sea", paper));
