@@ -14,12 +14,12 @@ Phone-size window, processor slowed 4 times, 10 Mbps, files sent with gzip, medi
 
 | | Old page | React page |
 |---|---|---|
-| First paint | 176 ms | 208 ms |
-| Canvas draws the sheet | 155 ms | 296 ms |
-| Dust starts | 420 ms | 501 ms |
+| First paint | 176 ms | 200 ms |
+| Canvas draws the sheet | 155 ms | 227 ms |
+| Dust starts | 420 ms | 498 ms |
 | Work for one frame, 95th percentile | 0.5 ms | 0.5 ms |
-| Longest frame | 1.1 ms | 23.5 ms, once |
-| React commits while the dust moves | none | 0 |
+| Longest frame | 1.1 ms | 24 ms, once in some runs |
+| React commits while the dust moves | none | 0 or 1 |
 
 The React page shows an empty sheet from HTML and CSS before any script runs, so the first paint is what a visitor sees. The build puts that HTML and CSS in `index.html`. Without this step the first paint waited for the script.
 

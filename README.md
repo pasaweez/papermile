@@ -34,7 +34,7 @@ pnpm dev
 
 ## Not done yet
 
-- The page is tested in Chromium. Only the version before React was tried on an iPhone, and Safari on a Mac was not tested.
+- The page is tested in Chromium. A full run also worked in Playwright's WebKit. Only the version before React was tried on an iPhone.
 - The date on the card uses the time zone of your device, not the one of the run.
 - A file with several sports in it can show a wrong distance.
 - A screen reader does not get the numbers on the card.
@@ -42,7 +42,7 @@ pnpm dev
 
 ## Folders
 
-- `apps/web/` is the site. `src/engine/` makes the picture in plain TypeScript and web workers, and knows nothing about the page. `src/features/film/` is the React page. React does no work while the dust moves.
+- `apps/web/` is the site. `src/engine/` makes the picture in plain TypeScript and web workers, and knows nothing about the page. `src/features/film/` is the React page. React does almost no work while the dust moves.
 - `specs/` holds the [concept](specs/website/spec.md) and the [move to React](specs/react/spec.md).
 - `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md), [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
 

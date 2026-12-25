@@ -122,6 +122,8 @@ test('when the paint worker does not load, the page says so and stops', async ({
 test('the keyboard focus stays after skip and play again', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
+  // press() does not wait, and the button is off until the sample is there.
+  await expect(button(page, 'skip')).toBeEnabled();
   await button(page, 'skip').press('Enter');
   await expect(button(page, 'play again')).toBeFocused();
   await button(page, 'play again').press('Enter');
