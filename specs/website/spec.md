@@ -1,6 +1,6 @@
 # Website concept
 
-Status: built in [`web/`](../../web/). The first moving sketch is in [`spikes/watch-it-draw`](../../spikes/watch-it-draw/).
+Status: built in [`apps/web/`](../../apps/web/). The first moving sketch is in [`spikes/watch-it-draw`](../../spikes/watch-it-draw/).
 
 ## Idea
 

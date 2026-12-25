@@ -1,0 +1,6 @@
+scratch/
+spikes/
+specs/
+pnpm-lock.yaml
+# One line of data.
+apps/web/src/engine/sample.json

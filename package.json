@@ -1,0 +1,30 @@
+{
+  "name": "papermile",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "prettier": {
+    "singleQuote": true
+  },
+  "scripts": {
+    "dev": "pnpm --filter @papermile/web dev",
+    "build": "pnpm --filter @papermile/web build",
+    "test": "pnpm --filter @papermile/web test",
+    "test:e2e": "pnpm --filter @papermile/web test:e2e",
+    "check": "pnpm typecheck && pnpm test && pnpm lint && pnpm format:check",
+    "typecheck": "pnpm --filter @papermile/web typecheck",
+    "lint": "oxlint --disable-nested-config",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "^3",
+    "typescript": "5.9.3"
+  }
+}
