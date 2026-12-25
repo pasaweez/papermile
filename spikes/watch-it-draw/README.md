@@ -1,32 +1,31 @@
 # Watch it draw
 
-Question: can the page show how a Jostle picture is made without faking it?
+Question: can the page show how a Jostle picture is made, and still look like a sheet of paper?
 
-Yes, on a computer. The back wall of the box is the paper, so you look straight in and see colour land on the same sheet that becomes the card. Phones are not tested.
+Yes, on a computer. The page shows one sheet. With each step the sheet dips, dust lands, the numbers go up, and the route line grows. Phones are not tested.
 
-![Ten moments of the film](storyboard.png)
+![Eight moments of the film](storyboard.png)
 
-Open `index.html` in a browser. It is one file and needs no server. The run is made up.
+Open `index.html` in a browser. It is one file and needs no server. The run, the numbers, and the route are made up.
 
 ## How it works
 
-- `record.mjs` runs the simulation from `../physics-in-browser` once. It saves the position of the sticks at 193 moments and all 75,470 contacts.
-- The first 2 seconds play at true speed. Then 5 seconds cover the rest of the simulated run, at up to about 200 times true speed. In the last second the shaking stops and the sticks fall.
-- Every stick position comes from the simulation. Every mark is a contact that happened before that moment.
-- The page draws 12 stick positions a second. The card moves at screen speed.
+- `record.mjs` runs the simulation from `../physics-in-browser` once, in 24 parts, and saves all 75,465 contacts.
+- The film has 24 beats, one for each part. A beat lasts as long as one average step of the run, 0.49 seconds here.
+- Colour, numbers, and route read the same clock. Most of the change in a beat comes right after the foot lands.
+- Every speck comes from a contact in the simulation, in the order of the run.
 
 ## Result
 
-- Drawing one position took 24 ms (median) and 38 ms at most in Chromium on an Apple M3, at 1120 x 1206 pixels. At 12 positions a second there are 83 ms for each.
-- Two seconds at true speed leave almost no colour. The film needs the time-lapse.
+- An earlier version showed the box and five 3D sticks. The sticks hid the picture and looked like toys, so they are gone.
+- Drawing one frame took 34 ms (median) and 42 ms at most in Chromium on an Apple M3, at 752 x 856 pixels. New colour comes 24 times a second, which leaves 42 ms. That is tight, so a slower device will drop frames.
 
 ## Limits
 
+- One beat on screen stands for about 229 real steps. The rhythm is the average step rate, not the real steps.
 - The recording is made ahead of time. The page does not run the physics.
 - The simulation covers 30% of the run and scales the colour up.
-- The sticks are 60% of the size in `physics-in-browser`, because the full size looked too big in this box. They rub less, so the colour is scaled up again by eye.
-- The box opening, the falling sticks after it opens, and the writing are plain animation.
-- Nobody has compared 12 and 24 positions a second yet. The page has a switch for it.
+- The sticks are 60% of the size in `physics-in-browser`. They rub less, so the colour is scaled up again by eye.
 
 ## Build
 
