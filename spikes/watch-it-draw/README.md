@@ -10,20 +10,21 @@ Open `index.html` in a browser. It is one file and needs no server. The run is m
 
 ## How it works
 
-- `record.mjs` runs the simulation from `../physics-in-browser` once. It saves the position of the sticks at 193 moments and all 116,423 contacts.
+- `record.mjs` runs the simulation from `../physics-in-browser` once. It saves the position of the sticks at 193 moments and all 75,470 contacts.
 - The first 2 seconds play at true speed. Then 5 seconds cover the rest of the simulated run, at up to about 200 times true speed. In the last second the shaking stops and the sticks fall.
 - Every stick position comes from the simulation. Every mark is a contact that happened before that moment.
 - The page draws 12 stick positions a second. The card moves at screen speed.
 
 ## Result
 
-- Drawing one position took 29 ms (median) and 42 ms at most in Chromium on an Apple M3, at 1120 x 1206 pixels. At 12 positions a second there are 83 ms for each.
+- Drawing one position took 24 ms (median) and 38 ms at most in Chromium on an Apple M3, at 1120 x 1206 pixels. At 12 positions a second there are 83 ms for each.
 - Two seconds at true speed leave almost no colour. The film needs the time-lapse.
 
 ## Limits
 
 - The recording is made ahead of time. The page does not run the physics.
 - The simulation covers 30% of the run and scales the colour up.
+- The sticks are 60% of the size in `physics-in-browser`, because the full size looked too big in this box. They rub less, so the colour is scaled up again by eye.
 - The box opening, the falling sticks after it opens, and the writing are plain animation.
 - Nobody has compared 12 and 24 positions a second yet. The page has a switch for it.
 
