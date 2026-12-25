@@ -32,14 +32,14 @@ There is no separate result page. The sheet you watched is the sheet you keep. T
 
 - Heart rate and route do not shape the picture. They are only written on the card.
 - The simulation uses the average step rate, because the tested files have no step rate over time.
-- Power above 192 W or below 48 W changes nothing more.
-- 30% of the run is simulated.
+- Power above 192 W or below 48 W does not change the shaking more. The amount of colour follows the power up to 200 W.
+- At most 30% of the run is simulated, and less when it is longer than about 58 minutes.
 
 ## Missing data
 
 | File | Shake | Text | Route |
 |---|---|---|---|
-| Outdoor FIT | Power and steps | All | Optional, off at first, start and end hidden. When it is off, the dust and numbers still grow |
+| Outdoor FIT | Power and steps | All | Optional, on at first, start and end hidden. One tap takes it off the picture. When it is off, the dust and numbers still grow |
 | No power (treadmill) | Steps, one fixed power level | All that exists | None |
 | No heart rate | No change | Leave it out | No change |
 

@@ -37,17 +37,35 @@ interface FitData {
   records?: FitRecord[];
 }
 
-export async function readRun(buffer: ArrayBuffer): Promise<Run> {
-  let bytes = new Uint8Array(buffer);
+// A 10 hour run is about 2 MB.
+const LIMIT = 50e6;
+
+/** Unpacks gzip, and stops when a small file turns out to be a huge one. */
+async function unpack(bytes: Uint8Array<ArrayBuffer>) {
+  let size = 0;
+  const count = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      size += chunk.length;
+      if (size > LIMIT) controller.error(new RunError('not-fit'));
+      else controller.enqueue(chunk);
+    },
+  });
+  const plain = new Blob([bytes])
+    .stream()
+    .pipeThrough(new DecompressionStream('gzip'))
+    .pipeThrough(count);
+  return new Uint8Array(await new Response(plain).arrayBuffer());
+}
+
+export async function readRun(file: Blob): Promise<Run> {
+  if (file.size > LIMIT) throw new RunError('not-fit');
+  let bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     // Strava's bulk export gives .fit.gz
-    const plain = new Blob([bytes])
-      .stream()
-      .pipeThrough(new DecompressionStream('gzip'));
     try {
-      bytes = new Uint8Array(await new Response(plain).arrayBuffer());
-    } catch {
-      throw new RunError('damaged');
+      bytes = await unpack(bytes);
+    } catch (error) {
+      throw error instanceof RunError ? error : new RunError('damaged');
     }
   }
   if (String.fromCharCode(...bytes.slice(8, 12)) !== '.FIT') {

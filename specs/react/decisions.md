@@ -11,3 +11,8 @@ The plan is in [spec.md](spec.md). This file says what was decided on the way, a
 | 5 | The build renders the page to HTML and puts the CSS in `index.html`. | React made the first paint wait for its script. Now the first sheet needs one file. First paint is 208 ms, against 176 ms for the old page. The limit was 225. |
 | 6 | The sample file loads early, at low priority. | The dust starts at 501 ms, against 420 ms. The limit was 550. |
 | 7 | No Lingui, TanStack Query, Router, or `cn` from the boilerplate. | There is one page, one language, and no server. Together they add about 42 KB. Lingui comes with a Thai page. |
+| 8 | The engine that starts with the file dialog also runs the first file. | A reviewer saw that it was thrown away and started again. The old page did not do that. |
+| 9 | A file over 50 MB, or a gzip that unpacks to more, is refused. | A small gzip can unpack to gigabytes. A 10 hour run is about 2 MB. |
+| 10 | The map stays on at first. The first concept said off. | The route is part of the picture the owner chose. The page says that 200 m at each end is left out, and one tap removes the map. |
+| 11 | Four small limits stay for now and are in the README. | The date uses the time zone of the device, a multisport file can give a wrong distance, a screen reader does not get the numbers, and Safari on a Mac is not tested. |
+| 12 | Only the MuJoCo worker may use `unsafe-eval` in the content policy. The page may not. | MuJoCo builds functions from text. A worker gets the policy of its own file, so the rest can stay strict. |

@@ -43,6 +43,7 @@ export function project(
   let frame = 0;
   let held = false;
   let failed = false;
+  let noPaint = false; // the paint worker is gone, so no file can be shown
   let toEnd = false;
   let flowing = false; // the physics is far enough ahead to start
 
@@ -185,7 +186,7 @@ export function project(
     try {
       dust = createDust(dustCanvas, {
         onError() {
-          failed = true;
+          failed = noPaint = true;
           say({ code: 'no-paint' });
         },
         onContext() {
@@ -201,7 +202,7 @@ export function project(
   async function playSample() {
     try {
       const { card, parts } = await loadSample(signal);
-      if (signal.aborted || showing || !dust) return;
+      if (signal.aborted || showing || !dust || noPaint) return;
       dust.start(0.3, 1);
       parts.forEach((part, i) => dust?.part(i, part));
       // Skips the empty start.
@@ -215,7 +216,6 @@ export function project(
 
   function playRun(run: Run) {
     if (!dust) return;
-    shaker.stop();
     dust.start(share(run.seconds), strength(run));
     const next: Showing = { source: 'file', card: run.card, arrived: [] };
     shaker.start(
@@ -239,11 +239,13 @@ export function project(
   setUpDust();
   resize(); // the sheet is there before anything else
   addEventListener('resize', resize, { signal });
-  void document.fonts.load('500 20px Hand').finally(() => {
+  const write = () => {
     if (signal.aborted) return;
     hasFont = true;
     draw();
-  });
+  };
+  // With no hand font, the numbers are in the next font of the list.
+  document.fonts.load('500 20px Hand').then(write, write);
   frame = requestAnimationFrame(tick);
   if (dust) void playSample();
 
@@ -259,14 +261,14 @@ export function project(
     },
     /** The film on the sheet plays on until the new file is read. */
     async open(file: File) {
-      if (!dust) return;
+      if (!dust || noPaint) return;
       const number = ++openNumber;
       const isOld = () => signal.aborted || number !== openNumber;
       say({ code: 'reading' });
       try {
         const { readRun, RunError } = await import('./fit.ts');
         try {
-          const run = await readRun(await file.arrayBuffer());
+          const run = await readRun(file);
           if (!isOld()) playRun(run);
         } catch (error) {
           if (isOld()) return;

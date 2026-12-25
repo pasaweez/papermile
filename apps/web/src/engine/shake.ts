@@ -49,28 +49,35 @@ const size = () =>
 
 export function createShaker() {
   let pool: Worker[] | null = null;
+  let busy = false;
   const self = {
     /** Starts to download the engine before the file is there. */
     warm() {
-      pool ??= Array.from(
-        { length: size() },
-        () =>
-          new Worker(new URL('./shake.worker.ts', import.meta.url), {
-            type: 'module',
-          }),
-      );
+      pool ??= Array.from({ length: size() }, () => {
+        const worker = new Worker(
+          new URL('./shake.worker.ts', import.meta.url),
+          { type: 'module' },
+        );
+        // Before a run, the only answer is a failure. The run then starts with new workers.
+        worker.onerror = worker.onmessage = () => self.stop();
+        return worker;
+      });
       return pool;
     },
     stop() {
       for (const worker of pool ?? []) worker.terminate();
       pool = null;
+      busy = false;
     },
-    /** Calls onPart(index, contacts) 24 times. */
+    /** Calls onPart(index, contacts) 24 times. It ends an older run, and keeps workers that are warm. */
     start(
       { seconds, steps, power }: Effort,
       onPart: (index: number, part: Float32Array<ArrayBuffer>) => void,
       onError: (error: Error) => void,
     ) {
+      if (busy) self.stop();
+      const workers = self.warm();
+      busy = true;
       const length = seconds / PARTS;
       let next = 0;
       let done = 0;
@@ -89,7 +96,7 @@ export function createShaker() {
         self.stop();
         onError(new Error(message));
       };
-      for (const worker of self.warm()) {
+      for (const worker of workers) {
         worker.onerror = (event) => fail(event.message);
         worker.onmessage = ({ data }: MessageEvent<ShakeAnswer>) => {
           if ('error' in data) return fail(data.error);

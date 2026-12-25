@@ -13,7 +13,9 @@ export function FilmControls({
   const input = useRef<HTMLInputElement>(null);
   const mine = state.source === 'file';
   const done = state.phase === 'done';
-  const off = state.notice?.code === 'no-webgl';
+  const problem = state.notice?.code;
+  const off = problem === 'no-webgl' || problem === 'no-paint';
+  const still = off || problem === 'no-physics' || state.source === 'none';
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
       {done && mine && (
@@ -30,18 +32,15 @@ export function FilmControls({
       >
         {mine ? 'another run' : 'choose a run file'}
       </Button>
-      {done ? (
-        <Button onClick={film.replay}>play again</Button>
-      ) : (
-        <>
-          <Button disabled={off} onClick={film.toggleHold}>
-            {state.phase === 'held' ? 'go on' : 'hold'}
-          </Button>
-          <Button disabled={off} onClick={film.skip}>
-            skip
-          </Button>
-        </>
+      {!done && (
+        <Button disabled={still} onClick={film.toggleHold}>
+          {state.phase === 'held' ? 'go on' : 'hold'}
+        </Button>
       )}
+      {/* One button with two jobs, so the keyboard focus stays on it. */}
+      <Button disabled={still} onClick={done ? film.replay : film.skip}>
+        {done ? 'play again' : 'skip'}
+      </Button>
       <input
         ref={input}
         type="file"

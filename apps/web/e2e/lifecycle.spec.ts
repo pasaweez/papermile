@@ -88,6 +88,46 @@ test('workers do not pile up', async ({ page }) => {
   expect(workers(page, 'paint')).toBe(1);
 });
 
+test('the engine that starts with the file dialog is the one that runs', async ({
+  page,
+}) => {
+  let started = 0;
+  page.on('worker', (worker) => {
+    if (worker.url().includes('shake')) started++;
+  });
+  await page.goto('/');
+  await expect(button(page, 'play again')).toBeVisible();
+  await Promise.all([
+    page.waitForEvent('filechooser'),
+    button(page, 'choose a run file').click(),
+  ]);
+  await expect.poll(() => started).toBeGreaterThan(0);
+  const warm = started;
+  await choose(page, first);
+  await finished(page);
+  expect(started).toBe(warm);
+});
+
+test('when the paint worker does not load, the page says so and stops', async ({
+  page,
+}) => {
+  await page.route(/paint\.worker/, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('could not be painted');
+  await expect(button(page, 'choose a run file')).toBeDisabled();
+  await choose(page, first);
+  await expect(page.getByRole('status')).toContainText('could not be painted');
+});
+
+test('the keyboard focus stays after skip and play again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await button(page, 'skip').press('Enter');
+  await expect(button(page, 'play again')).toBeFocused();
+  await button(page, 'play again').press('Enter');
+  await expect(button(page, 'skip')).toBeFocused();
+});
+
 test('without WebGL the page says so and still shows the sheet', async ({
   page,
 }) => {

@@ -4,7 +4,7 @@ import { readRun } from './fit.ts';
 import { strength } from './shake.ts';
 import { fitFile } from './testing/fit-file.ts';
 
-const read = (bytes: Uint8Array) => readRun(new Uint8Array(bytes).buffer);
+const read = (bytes: Uint8Array) => readRun(new Blob([new Uint8Array(bytes)]));
 const lastOf = <T>(list: T[]) => list[list.length - 1];
 
 test('reads distance, time, heart rate, steps and power', async () => {
@@ -35,6 +35,11 @@ test('a treadmill file with no power, map or heart rate still works', async () =
 });
 test('reads .fit.gz', async () => {
   expect((await read(gzipSync(fitFile({ seconds: 600 })))).steps).toBe(1680);
+});
+test('stops at a small file that unpacks to a huge one', async () => {
+  await expect(read(gzipSync(Buffer.alloc(60e6)))).rejects.toMatchObject({
+    problem: 'not-fit',
+  });
 });
 test('explains files it cannot use', async () => {
   await expect(
