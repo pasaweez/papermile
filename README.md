@@ -24,23 +24,21 @@ On Strava, open the run on the website and choose Export Original in the "…" m
 You need Node.js and pnpm.
 
 ```sh
-cd web
 pnpm install
 pnpm dev
 ```
 
-`pnpm test` checks the file reader. `pnpm build` writes the site to `web/dist`.
+`pnpm check` runs the types, the unit tests, the lint, and the format check. `pnpm test:e2e` opens the built site in Chromium; run `pnpm --filter @papermile/web exec playwright install chromium` once before it. `pnpm build` writes the site to `apps/web/dist`.
 
 ## Not done yet
 
-- The first version stuttered on a phone. The new one does far less work for each frame, but it is not confirmed on a phone yet.
 - There is one card shape. Tall, wide, and story shapes are planned.
 
 ## Folders
 
-- `web/` is the site.
-- `specs/website/` is the concept.
-- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md) and [watch it draw](spikes/watch-it-draw/README.md).
+- `apps/web/` is the site. `src/engine/` makes the picture and knows nothing about the page.
+- `specs/` holds the [concept](specs/website/spec.md) and the [move to React](specs/react/spec.md).
+- `spikes/` holds the experiments: [physics in the browser](spikes/physics-in-browser/README.md) [watch it draw](spikes/watch-it-draw/README.md), and [the old page against the new one](spikes/react-parity/README.md).
 
 ## Credits
 

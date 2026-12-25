@@ -1,0 +1,135 @@
+@font-face {
+  font-family: Hand;
+  src: url(./fonts/caveat.woff2) format('woff2');
+  font-weight: 500;
+  font-display: block;
+}
+:root {
+  color-scheme: light;
+}
+html {
+  background: #e6e8e7;
+  color: #26282a;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 540px;
+  margin: auto;
+  padding: 14px 16px 28px;
+  text-align: center;
+}
+h1 {
+  font: 500 42px/1 Hand;
+  margin: 4px 0 0;
+}
+#lead {
+  font: 500 24px/1.2 Hand;
+  margin: 4px 0 0;
+}
+#sheet {
+  position: relative;
+  width: min(100%, calc((100svh - 250px) * 94 / 107));
+  min-width: min(100%, 300px);
+  aspect-ratio: 94 / 107;
+  margin: auto;
+}
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#dust {
+  visibility: hidden;
+  position: absolute;
+  left: calc(100% * 12 / 94);
+  top: calc(100% * 11 / 107);
+  width: calc(100% * 70 / 94);
+  height: calc(100% * 70 / 107);
+} /* the 70 mm picture on the 94 x 107 mm view */
+body.over #sheet {
+  outline: 2px dashed #5d6268;
+  outline-offset: -8px;
+}
+#state {
+  min-height: 1.5em;
+  margin: 0;
+}
+#state.bad {
+  color: #9b2c2c;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  justify-content: center;
+  align-items: center;
+}
+#look {
+  margin-top: 8px;
+  gap: 4px 16px;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+button {
+  font: 500 27px/1.2 Hand;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 7px 4px;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+.row > button {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5C18 2 34 6 52 4S84 3 99 5' fill='none' stroke='%23778' stroke-width='1.6'/%3E%3C/svg%3E")
+    bottom 5px center / 100% 7px no-repeat;
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#map[aria-pressed='false'] {
+  text-decoration: line-through;
+}
+.group button {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px;
+}
+.group button[aria-pressed='true'] {
+  box-shadow: 0 2px 0 currentColor;
+}
+#sets i {
+  width: 6px;
+  border-radius: 2px;
+}
+#papers i {
+  width: 22px;
+  height: 26px;
+  background: #fafaf8;
+  box-shadow: 0 1px 3px #0005;
+}
+#papers [data-paper='black'] i {
+  background: #26272a;
+}
+footer {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #4b4f53;
+}
+footer p {
+  margin: 6px 0;
+}
+[hidden] {
+  display: none !important;
+}

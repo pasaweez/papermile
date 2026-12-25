@@ -10,3 +10,5 @@ CLAUDE.local.md
 *.fit
 *.gpx
 *.tcx
+test-results/
+playwright-report/
