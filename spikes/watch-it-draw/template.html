@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jostle: watch it draw</title>
+<style>
+@font-face{font-family:Hand;src:url(data:font/woff2;base64,FONT64) format("woff2");font-weight:400 700}
+html{background:var(--background,#e6e8e7);color:var(--foreground,#26282a);font-family:var(--font-sans,system-ui,sans-serif)}
+body{margin:0}
+main{max-width:760px;margin:auto;padding:12px 16px 24px}
+#stage{display:block;width:min(100%,560px);margin:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px 26px;justify-content:center;align-items:center}
+button{font:500 27px/1.2 Hand;color:inherit;background:none;border:0;padding:7px 4px;min-height:44px;cursor:pointer;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5C18 2 34 6 52 4S84 3 99 5' fill='none' stroke='%23889' stroke-width='1.6'/%3E%3C/svg%3E") bottom 5px center/100% 7px no-repeat}
+button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#sets{margin:14px 0 4px;gap:4px 10px}
+#sets button{background:none;padding:6px;min-width:44px;display:flex;gap:2px;align-items:flex-end}
+#sets i{display:block;width:8px;border-radius:2px}
+#sets button[aria-pressed=true]{box-shadow:0 2px 0 currentColor}
+#steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;margin:30px 0 0;padding:0;list-style:none}
+#steps canvas{width:100%;display:block}
+#steps b{font:600 23px/1.1 Hand;display:block}
+#steps span{font-size:13px;line-height:1.4;opacity:.75;display:block}
+@media(max-width:520px){#steps{grid-template-columns:repeat(2,1fr)}}
+.test{font-size:13px;opacity:.8;margin-top:18px}.test label{padding:8px}
+</style></head><body><main>
+<canvas id="stage" role="img" aria-label="Five pastel sticks shake in a paper box and leave colour on its back wall. The box opens and becomes a card."></canvas>
+<div class="row"><button id="again">shake it again</button><button id="pause">hold</button><button id="skip">skip</button><button id="keep" hidden>keep it</button></div>
+<div class="row" id="sets" role="group" aria-label="Pastel sets"></div>
+<ol id="steps"></ol>
+<div class="row test"><span>For testing:</span><label><input type="radio" name="fps" value="12" checked> 12 poses a second</label><label><input type="radio" name="fps" value="24"> 24 poses</label></div>
+</main><script>
+const D = /*DATA*/null;
+const SETS = {sea:["#2f7fa8","#1f5a8a","#58aeb8","#9fd0d2","#173b63"],forest:["#2f8f66","#1c6b50","#6fb48a","#a9c97f","#12453a"],lavender:["#8a72b8","#66509a","#b295cf","#d8b4d6","#41336e"],sunset:["#e2734f","#c94f58","#f0a35e","#f6c98a","#8f3550"],earth:["#a9674a","#7d4836","#c98f63","#dfbd8c","#4d2f29"],mist:["#6f8296","#4e6076","#98a8b4","#c3cbd0","#2c3a4c"]};
+const LEN=[1.8,1.3,.9,.6,.4],B=70,Z=34,PX=980,WEAR=10e-6,FRACTION=.3,INK="#34373b",PAPER=[250,250,248];
+// Film: rest, shake (7 s) and settle (1 s), stillness, box opens, writing, route. Seconds.
+const T0=1,SHAKE=(D.frames.length-1)/D.fps,T1=T0+SHAKE,T2=T1+.7,T3=T2+1.3,T4=T3+1.1,END=T4+1.4;
+const $=(id)=>document.getElementById(id),clamp=(v)=>Math.min(1,Math.max(0,v)),ease=(v)=>{v=clamp(v);return v*v*(3-2*v)};
+const rgb=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
+const bytes=(s)=>Uint8Array.from(atob(s),(c)=>c.charCodeAt(0));
+function random(a){const n=()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};n.normal=()=>Math.sqrt(-2*Math.log(1-n()))*Math.cos(2*Math.PI*n());return n}
+const POSE=new Int16Array(bytes(D.poses).buffer);let MARK;
+
+// ---- the paper: same rule as paint.js, but it can grow
+function blur(src,w,r){const n=Math.ceil(3*r),k=[];let s=0;for(let i=-n;i<=n;i++){k.push(Math.exp(-((i/r)**2)/2));s+=k[i+n]}
+ const pass=(a,st,nx)=>{const o=new Float32Array(a.length);for(let l=0;l<w;l++)for(let i=0;i<w;i++){let v=0;for(let j=-n;j<=n;j++){let q=i+j;if(q<0)q=-q;else if(q>=w)q=2*w-2-q;v+=k[j+n]/s*a[l*nx+q*st]}o[l*nx+i*st]=v}return o};return pass(pass(src,1,w),w,1)}
+function rank(a){let lo=1/0,hi=-1/0;for(const v of a){if(v<lo)lo=v;if(v>hi)hi=v}const n=new Uint32Array(8193),at=(v)=>Math.floor((v-lo)/(hi-lo)*8191);for(const v of a)n[at(v)+1]++;for(let i=1;i<8193;i++)n[i]+=n[i-1];return a.map((v)=>n[at(v)]/a.length)}
+const R=random(7),noise=()=>Float32Array.from({length:PX*PX},R),coarse=blur(noise(),PX,3);
+const tooth=rank(blur(noise(),PX,.75).map((v,i)=>v+.5*coarse[i])),pick=rank(blur(noise(),PX,.8));
+const KN=5,KER=[];{let s=0;for(let y=-KN;y<=KN;y++)for(let x=-KN;x<=KN;x++){const v=Math.exp(-(x*x+y*y)/8);KER.push(v);s+=v}KER.forEach((v,i)=>KER[i]=v/s)}
+function sheet(){
+ const c=document.createElement("canvas");c.width=c.height=PX;const g=c.getContext("2d"),img=g.createImageData(PX,PX);
+ const lay=[0,1,2,3,4].map(()=>new Float32Array(PX*PX));let done=-1,rnd,name;
+ return{c,to(n,set){
+  if(n===done&&set===name)return c;
+  if(n<done||done<0){lay.forEach((l)=>l.fill(0));done=0;rnd=random(1)}
+  for(;done<n;done++){const i=done*3,s=MARK[i+2]>>5,w=10**((MARK[i+2]&31)/5-9)/12/FRACTION*D.gain,L=lay[s];
+   for(let j=0;j<12;j++){const x=Math.floor((MARK[i]/255+.0314*rnd.normal())*PX),y=Math.floor((1-MARK[i+1]/255+.0314*rnd.normal())*PX);
+    if(x<KN||y<KN||x>=PX-KN||y>=PX-KN)continue;
+    for(let b=-KN,q=0;b<=KN;b++)for(let a=-KN,o=(y+b)*PX+x-KN;a<=KN;a++)L[o++]+=w*KER[q++]}}
+  name=set;const col=SETS[set].map(rgb),p=img.data,[a,b,d,e,f]=lay;
+  for(let i=0,o=0;i<PX*PX;i++,o+=4){const sum=a[i]+b[i]+d[i]+e[i]+f[i],grain=(tooth[i]-.5)*7;let k=0;
+   if(sum>0){k=(1-Math.exp(-sum/WEAR)-tooth[i])*6;k=k<0?0:k>1?1:k}
+   let j=0;if(k){let s=a[i],v=pick[i]*sum;if(s<v){s+=b[i];j=1;if(s<v){s+=d[i];j=2;if(s<v){s+=e[i];j=3;if(s<v)j=4}}}}
+   for(let m=0;m<3;m++)p[o+m]=(PAPER[m]+grain)*(1-k)+col[j][m]*k;p[o+3]=255}
+  g.putImageData(img,0,0);return c}}}
+let GRAIN,DUST;
+
+// ---- the box, seen from straight in front. mm; camera 300 mm above the paper
+const VW=104,VH=112,CX=52,CY=46,CAM=300;
+const see=(x,y,z)=>{const p=CAM/(CAM-z);return[CX+(x-B/2)*p,CY-(y-B/2)*p]};
+const poly=(g,pts)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath()};
+function pencil(g,a,b,seed,amp){const r=random(seed*7919+13),n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/9)),o=()=>(r()-.5)*amp;
+ g.beginPath();g.moveTo(a[0]+o(),a[1]+o());for(let i=1;i<=n;i++){const m=(i-.5)/n,e=i/n;g.quadraticCurveTo(a[0]+(b[0]-a[0])*m+o(),a[1]+(b[1]-a[1])*m+o(),a[0]+(b[0]-a[0])*e+o()*.5,a[1]+(b[1]-a[1])*e+o()*.5)}g.stroke()}
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const h=(q)=>{const s=[];for(const v of q){while(s.length>1&&(s.at(-1)[0]-s.at(-2)[0])*(v[1]-s.at(-2)[1])-(s.at(-1)[1]-s.at(-2)[1])*(v[0]-s.at(-2)[0])<=0)s.pop();s.push(v)}s.pop();return s};return[...h(p),...h(p.reverse())]}
+const FACES=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
+function sticks(g,fr,set,fall,edge){
+ const all=LEN.map((l,s)=>{const o=(fr*5+s)*7,P=[0,1,2].map((i)=>POSE[o+i]/200),[w,x,y,z]=[3,4,5,6].map((i)=>POSE[o+i]/32767),h=[(10*l+6)/2,4.5,4.5].map((v)=>v*D.size);
+  if(fall>0){P[1]-=fall*fall*190+fall*s*9;P[2]+=fall*50}
+  const M=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]];
+  return{s,z:P[2],v:[...Array(8)].map((_,i)=>{const c=[i&4?h[0]:-h[0],i&2?h[1]:-h[1],i&1?h[2]:-h[2]];return P.map((p,a)=>p+M[a][0]*c[0]+M[a][1]*c[1]+M[a][2]*c[2])})}});
+ g.save();if(edge){poly(g,edge);g.clip()}g.globalAlpha=.13*(1-clamp(fall*2));g.fillStyle="#1b2430";for(const k of all){poly(g,hull(k.v.map((p)=>see(p[0]+p[2]*.28+.6,p[1]-p[2]*.4-.8,0))));g.fill()}g.restore();
+ for(const k of all.sort((a,b)=>a.z-b.z)){const col=rgb(SETS[set][k.s]);
+  for(const F of FACES){const [a,b,c]=F.map((i)=>k.v[i]),u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-b[i]);let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const m=Math.hypot(...n)||1;n=n.map((v)=>v/m);
+   const mid=[0,1,2].map((i)=>F.reduce((q,j)=>q+k.v[j][i],0)/4),cen=[0,1,2].map((i)=>k.v.reduce((q,p)=>q+p[i],0)/8);if(n.reduce((q,v,i)=>q+v*(mid[i]-cen[i]),0)<0)n=n.map((v)=>-v);
+   if(n[0]*(35-mid[0])+n[1]*(35-mid[1])+n[2]*(CAM-mid[2])<=0)continue;
+   const lit=.8+.2*clamp(-.35*n[0]+.6*n[1]+.7*n[2]);g.fillStyle=g.strokeStyle=`rgb(${col.map((v)=>v*lit)})`;g.lineWidth=.8;g.lineJoin="round";poly(g,F.map((i)=>see(...k.v[i])));g.fill();g.stroke();
+   g.save();g.clip();g.drawImage(DUST,...see(mid[0]-17-k.s*3,mid[1]+17,mid[2]),42,42);g.restore()}}}
+const ROUTE=[...Array(90)].map((_,i)=>{const a=i/89*6.1+.4;return[Math.cos(a)*(7+1.5*Math.sin(2*a+1)+.5*Math.sin(7*a)),Math.sin(a)*(5+1.1*Math.cos(3*a)+.4*Math.sin(6*a))]});
+function write(g,text,x,y,size,p,mid){ // equal digits get a slightly different hand each time
+ const r=random(text.length*31+7);g.font=`500 ${size}px Hand`;let q=0;const w=g.measureText(text).width;if(mid)x-=w/2;g.save();g.beginPath();g.rect(x-1,y-size,(w+2)*p,size*1.5);g.clip();
+ for(const part of text.match(/\d|[^\d]+/g)){const a=g.measureText(part).width,d=/\d/.test(part);g.save();g.translate(x+q+a/2,y+(d?(r()-.5)*size*.07:0));if(d){g.rotate((r()-.5)*.13);g.scale(1+(r()-.5)*.09,1+(r()-.5)*.11)}g.fillText(part,-a/2,0);g.restore();q+=a}g.restore()}
+
+function draw(g,w,T,paper,set,step=2){ // the whole film is a function of T
+ const k=w/VW;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.scale(k,k);
+ const on=clamp((T-T0)/SHAKE),fr=Math.min(D.frames.length-1,Math.floor(on*(D.frames.length-1)/step+1e-6)*step),[marks,phase,minute]=D.frames[T>=T1?D.frames.length-1:fr];
+ const open=ease((T-T2)/1.3),th=open*Math.PI/2,shaking=T>T0&&T<T1-D.rest,fall=clamp((T-T2)/.9),boil=shaking?Math.floor(T*8)%3:0;
+ const art=paper.to(T<T0?0:marks,set);
+ g.save();
+ if(shaking){const s=Math.floor(phase)%2?1:-1;g.translate(CX+s*Math.sin(Math.PI*(phase%1))*.9,CY-Math.cos(2*Math.PI*phase)*.8);g.rotate(s*.007*Math.sin(Math.PI*(phase%1)));g.translate(-CX,-CY)}
+ else if(T>T0-.22&&T<=T0)g.translate(0,1.5*ease((T-T0+.22)/.22));
+ const flap=(m)=>Z+(m-Z)*Math.min(1,open*1.7),out=(m)=>flap(m)*Math.sin(th),zz=(m)=>flap(m)*Math.cos(th);
+ const m=4,bt=17,L=[-out(m),zz(m)],U=[B+out(m),zz(m)],W=[-out(bt),zz(bt)];
+ const c=(x,y)=>see(x,y,0),rim=[see(L[0],W[0],Math.max(L[1],W[1])),see(B-L[0],W[0],Math.max(L[1],W[1])),see(B-L[0],U[0],U[1]),see(L[0],U[0],U[1])];
+ g.save();g.shadowColor=`rgba(20,28,36,${.28-.08*open})`;g.shadowBlur=(5-1*open)*k;g.shadowOffsetY=(2.2-1*open)*k;g.fillStyle=`rgb(${PAPER})`;poly(g,rim);g.fill();g.restore();
+ const wall=(pts,dim)=>{const v=dim+(1-dim)*open;g.save();poly(g,pts);g.clip();g.drawImage(GRAIN,0,0,VW,VW);g.drawImage(GRAIN,0,VH-VW,VW,VW);g.fillStyle=`rgba(38,48,60,${1-v})`;g.fillRect(0,0,VW,VH);g.restore()};
+ wall([c(0,B),c(B,B),rim[2],rim[3]],.8);wall([c(0,0),c(0,B),rim[3],rim[0]],.87);wall([c(B,0),c(B,B),rim[2],rim[1]],.91);wall([c(0,0),c(B,0),rim[1],rim[0]],.96);
+ g.drawImage(art,...c(0,B),B,B);
+ if(open<1){g.save();g.globalAlpha=(1-open)*.8;g.strokeStyle="#5d6268";g.lineWidth=.32;g.lineCap="round";const q=[c(0,0),c(B,0),c(B,B),c(0,B)];for(let i=0;i<4;i++){pencil(g,rim[i],rim[(i+1)%4],i+boil*9,.7);g.globalAlpha=(1-open)*.45;pencil(g,q[i],q[(i+1)%4],i+20+boil*9,.5);pencil(g,q[i],rim[i],i+40+boil*9,.5);g.globalAlpha=(1-open)*.8}g.restore()}
+ if(fall<1)sticks(g,T>=T1?D.frames.length-1:fr,set,fall,rim);
+ g.fillStyle=g.strokeStyle=INK;
+ if(T>T3){const a=c(0,0);write(g,"7.50 km  6:00 /km",a[0]+.5,a[1]+7.2,7.2,ease((T-T3)/.6));write(g,"148 bpm  25 dec 2026",a[0]+.5,a[1]+13.4,5.2,ease((T-T3-.5)/.6))}
+ if(T>T4){const e=c(B,0),n=Math.max(2,Math.ceil(ease((T-T4)/1.2)*90));g.lineWidth=.5;g.lineCap=g.lineJoin="round";g.beginPath();ROUTE.slice(0,n).forEach((p,i)=>g[i?"lineTo":"moveTo"](e[0]-10+p[0],e[1]+8.2+p[1]));g.stroke()}
+ g.restore();
+ if(shaking||(T<=T0)){g.fillStyle=getComputedStyle(document.documentElement).color;g.globalAlpha=.85;write(g,T<=T0?"five pastels, one sheet of paper":"minute "+minute,CX,104,6,1,true);g.globalAlpha=1}}
+
+// ---- the page
+let set="sea",T=0,last=0,held=false,main,g=$("stage").getContext("2d"),shown="";
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches,poses=()=>+document.querySelector("[name=fps]:checked").value;
+function size(){const w=$("stage").clientWidth*Math.min(2,devicePixelRatio||1);$("stage").width=w;$("stage").height=w*VH/VW;$("stage").style.aspectRatio=VW+"/"+VH;shown=""}
+function show(){draw(g,$("stage").width,T,main,set,D.fps/poses());$("keep").hidden=T<T1;$("skip").hidden=$("pause").hidden=T>=END}
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!held&&T<END){T=Math.min(END,T+dt);
+  // the shake is on the slow clock, the paper card is on the fast one
+  const key=T>T0&&T<T1?"s"+Math.floor((T-T0)*poses()):T;if(key!==shown){shown=key;show()}}requestAnimationFrame(tick)}
+const STEPS=[[T0-.3,"five sticks","At rest. The paper is the back wall."],[T0+1.9,"true speed","Two real seconds. Only a little dust."],[T0+4,"time-lapse","The rest of the run, faster."],[T1+.4,"stillness","The sticks fall and lie still."],[T2+.62,"the box opens","The walls fold out flat."],[END,"your card","The same sheet. Keep it."]];
+function strip(){const p=sheet();$("steps").replaceChildren(...STEPS.map(([t,b,s])=>{const li=document.createElement("li"),c=document.createElement("canvas");c.width=480;c.height=480*VH/VW;draw(c.getContext("2d"),480,t,p,set);const h=document.createElement("b"),q=document.createElement("span");h.textContent=b;q.textContent=s;li.append(c,h,q);return li}))}
+(async()=>{
+ MARK=new Uint8Array(await new Response(new Blob([bytes(D.marks)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+ await document.fonts.load("500 20px Hand");
+ const blank=sheet();blank.to(0,set);GRAIN=blank.c;DUST=document.createElement("canvas");DUST.width=DUST.height=PX;{const q=DUST.getContext("2d"),m=q.createImageData(PX,PX);for(let i=0;i<PX*PX;i++){const v=tooth[i]>.72?255:20;m.data.set([v,v,v,tooth[i]>.72?95:tooth[i]<.2?45:0],i*4)}q.putImageData(m,0,0)}main=sheet();
+ for(const n in SETS){const b=document.createElement("button");b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",n===set);SETS[n].forEach((c,i)=>{const e=document.createElement("i");e.style.cssText=`background:${c};height:${10+LEN[i]*10}px`;b.append(e)});
+  b.onclick=()=>{set=n;[...$("sets").children].forEach((x)=>x.setAttribute("aria-pressed",x===b));show();strip()};$("sets").append(b)}
+ $("again").onclick=()=>{T=0;held=false;$("pause").textContent="hold"};$("skip").onclick=()=>{T=END;held=false;$("pause").textContent="hold";show()};
+ $("pause").onclick=()=>{held=!held;$("pause").textContent=held?"go on":"hold"};
+ $("keep").onclick=()=>{const c=document.createElement("canvas"),w=1560;c.width=w;c.height=w*VH/VW;draw(c.getContext("2d"),w,END,main,set);const k=w/VW,o=document.createElement("canvas");o.width=78*k;o.height=91*k;o.getContext("2d").drawImage(c,-(CX-39)*k,-(CY-39)*k);o.toBlob((b)=>{const a=document.createElement("a");a.download="jostle.png";a.href=URL.createObjectURL(b);a.click()})};
+ size();addEventListener("resize",()=>{size();show()});
+ const q=new URLSearchParams(location.search).get("t");if(q!==null){T=+q;held=true}else if(still)T=END;
+ show();strip();last=performance.now();requestAnimationFrame(tick)})();
+window.probe=()=>{const p=sheet(),c=document.createElement("canvas");c.width=1120;c.height=1206;const g=c.getContext("2d"),ms=[];for(let t=T0+.04;t<T1;t+=1/12){const a=performance.now();draw(g,1120,t,p,set);ms.push(performance.now()-a)}ms.sort((a,b)=>a-b);return{median:ms[ms.length>>1],p95:ms[Math.floor(ms.length*.95)],max:ms.at(-1)}};
+</script></body></html>

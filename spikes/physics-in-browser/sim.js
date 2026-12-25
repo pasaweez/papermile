@@ -5,7 +5,7 @@ export const LENGTHS = [1.8, 1.3, 0.9, 0.6, 0.4];
 const DT = 0.002, G = 9.81, HALF = 0.0045;
 const PULSE = 14; // foot strike in g, as the loose box feels it. Tuned by eye.
 
-export function boxXml(b = BOX) {
+export function boxXml(b = BOX, size = 1) {
   const t = 0.01, X = b.x / 2, Y = b.y / 2, Z = b.z / 2;
   const wall = (n, p, s) => `<geom name="${n}" type="box" pos="${p.join(" ")}" size="${s.join(" ")}"/>`;
   const walls = [
@@ -13,7 +13,7 @@ export function boxXml(b = BOX) {
     wall("left", [-t, Y, Z], [t, Y + t, Z + t]), wall("right", [b.x + t, Y, Z], [t, Y + t, Z + t]),
     wall("down", [X, -t, Z], [X + t, t, Z + t]), wall("up", [X, b.y + t, Z], [X + t, t, Z + t])];
   const sticks = LENGTHS.map((l, i) =>
-    `<body pos="${(b.x * (i + 0.5)) / 5} ${Y} ${Z}" euler="0 0 90"><freejoint/><geom type="box" size="${(0.01 * l + 0.006) / 2} ${HALF} ${HALF}" density="1500"/></body>`);
+    `<body pos="${(b.x * (i + 0.5)) / 5} ${Y} ${Z}" euler="0 0 90"><freejoint/><geom type="box" size="${(size * (0.01 * l + 0.006)) / 2} ${size * HALF} ${size * HALF}" density="1500"/></body>`);
   return `<mujoco><option timestep="${DT}" integrator="implicitfast" cone="elliptic"/>
     <default><geom friction=".45 .001 .0001" solref=".006 .35" condim="4"/></default>
     <worldbody>${walls.join("")}${sticks.join("")}</worldbody></mujoco>`;
@@ -31,14 +31,16 @@ export function random(seed) { // mulberry32
   return next;
 }
 
-/** Simulates one stretch of the run. Returns a flat array: x, y, stick, wear, x, y, ... Wear is force x slide. */
-export function simulate(mj, run, start, duration, seed) {
-  const model = mj.MjModel.from_xml_string(boxXml()), data = new mj.MjData(model);
+/** Simulates one stretch of the run. Returns a flat array: x, y, stick, wear, x, y, ... Wear is force x slide.
+ * watch(t, data, phase, contacts) is called after each step, to record how the sticks move.
+ * size scales the sticks. rest adds seconds with no shaking at the end, so the sticks fall and lie still. */
+export function simulate(mj, run, start, duration, seed, { box = BOX, size = 1, watch, rest = 0 } = {}) {
+  const model = mj.MjModel.from_xml_string(boxXml(box, size)), data = new mj.MjData(model);
   const rnd = random(seed), out = [], vel = new Float64Array(30);
   const f = run.steps / run.seconds, gravity = model.opt.gravity;
   const FIRST = 6; // geoms 0 to 5 are walls, and 0 is the paper
   let phase = 0, last = -1, side = 1, k0 = 1, k1 = 1, k2 = 1;
-  const steps = Math.floor((duration + 1) / DT);
+  const steps = Math.floor((duration + 1 + rest) / DT);
   for (let n = 0; n < steps; n++) {
     const t = n * DT, i = Math.min(Math.floor(start + t), run.power.length - 1);
     phase += f * DT;
@@ -53,8 +55,10 @@ export function simulate(mj, run, start, duration, seed) {
     gravity[0] = -side * 0.35 * G * w * k2 * Math.sin(Math.PI * p);
     gravity[1] = -G - up;
     gravity[2] = -fore;
+    if (t >= duration + 1) { gravity[0] = gravity[2] = 0; gravity[1] = -G; }
     vel.set(data.qvel); // contacts and forces belong to the state before the step, so the velocity must too
     mj.mj_step(model, data);
+    watch?.(t, data, phase, out.length / 4);
     if (t < 1 || !data.ncon) continue; // the first second lets the sticks settle in
     const contacts = data.contact;
     let force, xpos, xmat;
