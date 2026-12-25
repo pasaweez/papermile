@@ -13,3 +13,4 @@ export const PAPERS = {
 };
 export type SetName = keyof typeof SETS;
 export type PaperName = keyof typeof PAPERS;
+export const DEFAULT_LOOK = { set: 'sea', paper: 'white', map: true } as const;

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fitFile } from '../../apps/web/src/engine/testing/fit-file.ts';
 
 const { chromium } = createRequire(
@@ -15,11 +16,13 @@ mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const serve = (dist) =>
   new Promise((done) => {
+    const packed = {};
     const server = createServer((request, answer) => {
       const path = new URL(request.url, 'http://x').pathname;
       try {
         const body = readFileSync(join(dist, path === '/' ? 'index.html' : path));
-        answer.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html', 'cache-control': 'no-store' }).end(body);
+        const small = /wasm|woff2/.test(path) ? body : (packed[path] ??= gzipSync(body)); // as the real server does
+        answer.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html', 'cache-control': 'no-store', ...(small !== body && { 'content-encoding': 'gzip' }) }).end(small);
       } catch {
         answer.writeHead(404).end();
       }
@@ -140,7 +143,6 @@ const PROBE = () => {
     if (mark.moving) mark.work.push(performance.now() - from);
   });
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, onCommitFiberRoot: () => mark.commits.push(mark.moving ? 'moving' : 'still') };
-  new MutationObserver(() => document.querySelector('h1') && say('text')).observe(document, { childList: true, subtree: true });
 };
 const median = (list) => list.sort((a, b) => a - b)[list.length >> 1];
 async function load(url, whole) {
@@ -154,7 +156,7 @@ async function load(url, whole) {
   await page.goto(url);
   await page.waitForFunction(() => window.marks.dust, null, { timeout: 30_000 });
   if (whole) await page.getByRole('button', { name: 'play again' }).waitFor({ timeout: 40_000 });
-  const marks = await page.evaluate(() => window.marks);
+  const marks = await page.evaluate(() => ({ ...window.marks, painted: Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime) }));
   await context.close();
   return marks;
 }
@@ -183,7 +185,7 @@ if (!only || only === 'speed') {
   for (const name of ['old', 'new']) {
     const film = await load(servers[name].url, true);
     const work = film.work.sort((a, b) => a - b);
-    console.log(name, { text: median(rows[name].map((r) => r.text)), sheet: median(rows[name].map((r) => r.sheet)), dust: median(rows[name].map((r) => r.dust)) },
+    console.log(name, { painted: median(rows[name].map((r) => r.painted)), sheet: median(rows[name].map((r) => r.sheet)), dust: median(rows[name].map((r) => r.dust)) },
       `work for a frame p95 ${work[Math.floor(work.length * 0.95)].toFixed(2)} ms, max ${work.at(-1).toFixed(1)} ms, ${work.length} frames; React commits: ${film.commits.length}, while dust moves: ${film.commits.filter((c) => c === 'moving').length}`);
   }
 }

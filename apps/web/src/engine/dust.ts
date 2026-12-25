@@ -36,7 +36,15 @@ void main() {
 
 export type Dust = ReturnType<typeof createDust>;
 
-export function createDust(canvas: HTMLCanvasElement) {
+export function createDust(
+  canvas: HTMLCanvasElement,
+  on: {
+    /** The paint worker failed. */
+    onError: () => void;
+    /** The browser took the WebGL context away, or gave it back. */
+    onContext: () => void;
+  },
+) {
   canvas.width = canvas.height = PX;
   const context = canvas.getContext('webgl', {
     alpha: false,
@@ -55,9 +63,20 @@ export function createDust(canvas: HTMLCanvasElement) {
   let row = PX; // the next row to upload
   let shown = '';
   let uniform: Record<'p' | 'ground' | 'ink', WebGLUniformLocation | null>;
+  let release = () => {}; // gives the memory of the chip back
+  const life = new AbortController();
+  const { signal } = life;
 
   function setup() {
+    if (gl.isContextLost()) return; // it runs again when the context is back
     const program = gl.createProgram();
+    const buffer = gl.createBuffer();
+    const texture = gl.createTexture();
+    release = () => {
+      gl.deleteProgram(program);
+      gl.deleteBuffer(buffer);
+      gl.deleteTexture(texture);
+    };
     for (const [type, source] of [
       [gl.VERTEX_SHADER, VERTEX],
       [gl.FRAGMENT_SHADER, FRAGMENT],
@@ -66,12 +85,13 @@ export function createDust(canvas: HTMLCanvasElement) {
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       gl.attachShader(program, shader);
+      gl.deleteShader(shader); // the program keeps it
     }
     gl.bindAttribLocation(program, 0, 'v');
     gl.linkProgram(program);
     gl.useProgram(program);
     // One triangle that covers the canvas.
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(
       gl.ARRAY_BUFFER,
       new Float32Array([-1, -1, 3, -1, -1, 3]),
@@ -79,7 +99,7 @@ export function createDust(canvas: HTMLCanvasElement) {
     );
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
@@ -107,11 +127,24 @@ export function createDust(canvas: HTMLCanvasElement) {
   }
   setup();
   // Phones take the context away from a page in the background.
-  canvas.addEventListener('webglcontextlost', (event) =>
-    event.preventDefault(),
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault(); // asks to get it back
+      on.onContext();
+    },
+    { signal },
   );
-  canvas.addEventListener('webglcontextrestored', setup);
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      setup();
+      on.onContext();
+    },
+    { signal },
+  );
 
+  worker.onerror = on.onError;
   worker.onmessage = ({ data }: MessageEvent<PaintAnswer>) => {
     if (data.id !== id && grains) return; // from an older run
     grains = data.grains;
@@ -122,6 +155,10 @@ export function createDust(canvas: HTMLCanvasElement) {
     worker.postMessage(job, transfer);
 
   return {
+    canvas,
+    get isLost() {
+      return gl.isContextLost();
+    },
     /** How many of the 24 parts can be shown. */
     get ready() {
       return ready;
@@ -156,7 +193,7 @@ export function createDust(canvas: HTMLCanvasElement) {
         if (!now) break;
       }
       const key = [p, set, paper].join();
-      if (key === shown && !now) return;
+      if ((key === shown && !now) || gl.isContextLost()) return;
       shown = key;
       gl.uniform1f(uniform.p, p);
       gl.uniform3fv(
@@ -183,6 +220,13 @@ export function createDust(canvas: HTMLCanvasElement) {
       }
       sheet.getContext('2d')!.putImageData(image, 0, 0);
       return sheet;
+    },
+    /** The context stays alive, because a second start on the same canvas gets the same one. */
+    stop() {
+      life.abort();
+      worker.terminate();
+      release();
+      canvas.style.visibility = 'hidden';
     },
   };
 }

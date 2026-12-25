@@ -39,3 +39,20 @@ export type FileProblem =
   | 'too-short'
   | 'no-distance'
   | 'unreadable';
+
+/** Something to tell the visitor. The page has the words. */
+export type Notice =
+  | { code: 'reading' }
+  | { code: 'shaking'; ready: number; parts: number }
+  | { code: 'file-problem'; problem: FileProblem }
+  | { code: 'no-sample' | 'no-webgl' | 'no-physics' | 'no-paint' };
+
+/** What the page shows. It changes a few times in a film, not on each frame. */
+export type FilmState = Readonly<{
+  source: 'none' | 'sample' | 'file';
+  phase: 'playing' | 'held' | 'done';
+  hasRoute: boolean;
+  /** False until the picture is complete, and while the browser has taken WebGL away. */
+  canKeep: boolean;
+  notice: Notice | null;
+}>;
