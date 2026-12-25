@@ -31,12 +31,20 @@ export function fitFile({
   gps = true,
   hr = true,
   pause = 0,
+  // 3 m/s straight to the north, with an even effort
+  place = (s) => [0, s * 3],
+  beats = () => 150,
+  watts = () => 200,
 }: {
   seconds: number;
   power?: boolean;
   gps?: boolean;
   hr?: boolean;
   pause?: number;
+  /** Metres to the east and to the north of the start, at a second of the run. */
+  place?: (s: number) => [east: number, north: number];
+  beats?: (s: number) => number;
+  watts?: (s: number) => number;
 }) {
   const f = [
     [253, 4, 0x86],
@@ -48,13 +56,15 @@ export function fitFile({
   if (gps) f.push([0, 4, 0x85], [1, 4, 0x85]);
   const body = [...define(0, 20, f)];
   for (let s = 0; s <= seconds; s++) {
-    // 3 m/s straight to the north
     const t = START + s + (s > seconds / 2 ? pause : 0);
     body.push(0, ...le(t, 4), ...le(s * 300, 4), ...le(3000, 2));
-    if (hr) body.push(150);
-    if (power) body.push(...le(200, 2));
-    if (gps)
-      body.push(...le((10 + (s * 3) / 111320) * SEMI, 4), ...le(20 * SEMI, 4));
+    if (hr) body.push(Math.round(beats(s)));
+    if (power) body.push(...le(watts(s), 2));
+    if (gps) {
+      const [east, north] = place(s);
+      const lon = 20 + east / (111320 * Math.cos((10 * Math.PI) / 180));
+      body.push(...le((10 + north / 111320) * SEMI, 4), ...le(lon * SEMI, 4));
+    }
   }
   const g = [
     [253, 4, 0x86],
