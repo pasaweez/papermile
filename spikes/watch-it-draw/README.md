@@ -2,7 +2,7 @@
 
 Question: can the page show how a Jostle picture is made, and still look like a sheet of paper?
 
-Yes, on a computer. The page shows one sheet. With each step the sheet dips, dust lands, the numbers go up, and the route line grows. Phones are not tested.
+Yes, on a computer. The page shows one sheet. Dust slowly fills it while the numbers go up and the route line grows. Phones are not tested.
 
 ![Eight moments of the film](storyboard.png)
 
@@ -11,18 +11,17 @@ Open `index.html` in a browser. It is one file and needs no server. The run, the
 ## How it works
 
 - `record.mjs` runs the simulation from `../physics-in-browser` once, in 24 parts, and saves all 75,465 contacts.
-- The film has 24 beats, one for each part. A beat lasts as long as one average step of the run, 0.49 seconds here.
-- Colour, numbers, and route read the same clock. Most of the change in a beat comes right after the foot lands.
+- Colour, numbers, and route read the same clock. It runs for 12 seconds, with a slow start and a slow end.
+- While it moves, the page repaints a quarter of the sheet in each frame. The last frame is a full repaint.
 - Every speck comes from a contact in the simulation, in the order of the run.
 
 ## Result
 
-- An earlier version showed the box and five 3D sticks. The sticks hid the picture and looked like toys, so they are gone.
-- Drawing one frame took 34 ms (median) and 42 ms at most in Chromium on an Apple M3, at 752 x 856 pixels. New colour comes 24 times a second, which leaves 42 ms. That is tight, so a slower device will drop frames.
+- An earlier version showed the box and five 3D sticks. The sticks hid the picture and looked like toys, so they are gone. A second version shook the sheet with each step. The owner wanted smooth growth, so the shake is gone too.
+- Drawing one frame took 7 ms (median), 9 ms (95th percentile), and 22 ms at most in Chromium on an Apple M3, at 1056 x 1202 pixels. At 60 frames a second there are 16.7 ms for each. Repainting the whole sheet each time took about 34 ms.
 
 ## Limits
 
-- One beat on screen stands for about 229 real steps. The rhythm is the average step rate, not the real steps.
 - The recording is made ahead of time. The page does not run the physics.
 - The simulation covers 30% of the run and scales the colour up.
 - The sticks are 60% of the size in `physics-in-browser`. They rub less, so the colour is scaled up again by eye.

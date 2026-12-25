@@ -25,7 +25,7 @@ for (let k = 0; k < WINDOWS; k++) {
 }
 const b64 = (b) => Buffer.from(b).toString("base64");
 // Smaller sticks are lighter and rub less. gain brings the total back to 6, the level of the full-size sticks.
-const data = JSON.stringify({ cadence: run.steps / run.seconds, seconds: run.seconds, gain: 6 / wear, ends, marks: b64(gzipSync(Uint8Array.from(marks), { level: 9 })) });
+const data = JSON.stringify({ gain: 6 / wear, ends, marks: b64(gzipSync(Uint8Array.from(marks), { level: 9 })) });
 const html = readFileSync(here("template.html"), "utf8").replace("/*DATA*/null", () => data).replace("FONT64", () => b64(readFileSync(process.argv[2])));
 writeFileSync(here("index.html"), html);
 console.log({ contacts: ends.at(-1), kb: Math.round(html.length / 1024) });
