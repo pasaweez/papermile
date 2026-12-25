@@ -16,15 +16,15 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 #sets i{display:block;width:7px;border-radius:2px}
 #sets button[aria-pressed=true]{box-shadow:0 2px 0 currentColor}
 </style></head><body><main>
-<canvas id="stage" role="img" aria-label="A sheet of paper. With each step, pastel dust lands on it, the numbers go up, and the route line grows."></canvas>
+<canvas id="stage" role="img" aria-label="A sheet of paper. Pastel dust slowly fills it while the numbers go up and the route line grows."></canvas>
 <div class="row"><button id="again">run it again</button><button id="pause">hold</button><button id="skip">skip</button><button id="keep" hidden>keep it</button></div>
 <div class="row" id="sets" role="group" aria-label="Pastel sets"></div>
 </main><script>
 const D = /*DATA*/null;
 const SETS = {sea:["#2f7fa8","#1f5a8a","#58aeb8","#9fd0d2","#173b63"],forest:["#2f8f66","#1c6b50","#6fb48a","#a9c97f","#12453a"],lavender:["#8a72b8","#66509a","#b295cf","#d8b4d6","#41336e"],sunset:["#e2734f","#c94f58","#f0a35e","#f6c98a","#8f3550"],earth:["#a9674a","#7d4836","#c98f63","#dfbd8c","#4d2f29"],mist:["#6f8296","#4e6076","#98a8b4","#c3cbd0","#2c3a4c"]};
 const LEN=[1.8,1.3,.9,.6,.4],PX=980,WEAR=10e-6,FRACTION=.3,INK="#34373b",PAPER=[250,250,248];
-// One clock for everything: one beat is one step at the average step rate of the run, and one 24th of the run.
-const BEATS=D.ends.length-1,BEAT=1/D.cadence,T0=.9,T1=T0+BEATS*BEAT,END=T1+1.2;
+// One clock for everything. Seconds.
+const T0=.9,RUN=12,SOFT=2.5,T1=T0+RUN,END=T1+1;
 const $=(id)=>document.getElementById(id),clamp=(v)=>Math.min(1,Math.max(0,v));
 const rgb=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16));
 const bytes=(s)=>Uint8Array.from(atob(s),(c)=>c.charCodeAt(0));
@@ -40,20 +40,21 @@ const tooth=rank(blur(noise(),PX,.75).map((v,i)=>v+.5*coarse[i])),pick=rank(blur
 const KN=5,KER=[];{let s=0;for(let y=-KN;y<=KN;y++)for(let x=-KN;x<=KN;x++){const v=Math.exp(-(x*x+y*y)/8);KER.push(v);s+=v}KER.forEach((v,i)=>KER[i]=v/s)}
 function sheet(){
  const c=document.createElement("canvas");c.width=c.height=PX;const g=c.getContext("2d"),img=g.createImageData(PX,PX);
- const lay=[0,1,2,3,4].map(()=>new Float32Array(PX*PX));let done=-1,rnd,name;
- return{c,to(n,set){
-  if(n===done&&set===name)return c;
+ const lay=[0,1,2,3,4].map(()=>new Float32Array(PX*PX));let done=-1,rnd,name,row=0,clean=0;
+ return{c,to(n,set,live){ // live: new colour shows in 4 bands, one for each frame, so a frame stays short
+  if(n===done&&set===name&&clean>=4)return c;
+  const all=!live||set!==name||n<done||done<0,y0=all?0:row,y1=all?PX:row+PX/4;clean=all?4:n===done?clean+1:1;row=(row+PX/4)%PX;
   if(n<done||done<0){lay.forEach((l)=>l.fill(0));done=0;rnd=random(1)}
   for(;done<n;done++){const i=done*3,s=MARK[i+2]>>5,w=10**((MARK[i+2]&31)/5-9)/12/FRACTION*D.gain,L=lay[s];
    for(let j=0;j<12;j++){const x=Math.floor((MARK[i]/255+.0314*rnd.normal())*PX),y=Math.floor((1-MARK[i+1]/255+.0314*rnd.normal())*PX);
     if(x<KN||y<KN||x>=PX-KN||y>=PX-KN)continue;
     for(let b=-KN,q=0;b<=KN;b++)for(let a=-KN,o=(y+b)*PX+x-KN;a<=KN;a++)L[o++]+=w*KER[q++]}}
   name=set;const col=SETS[set].map(rgb),p=img.data,[a,b,d,e,f]=lay;
-  for(let i=0,o=0;i<PX*PX;i++,o+=4){const sum=a[i]+b[i]+d[i]+e[i]+f[i],grain=(tooth[i]-.5)*7;let k=0;
+  for(let i=y0*PX,o=i*4;i<y1*PX;i++,o+=4){const sum=a[i]+b[i]+d[i]+e[i]+f[i],grain=(tooth[i]-.5)*7;let k=0;
    if(sum>0){k=(1-Math.exp(-sum/WEAR)-tooth[i])*6;k=k<0?0:k>1?1:k}
    let j=0;if(k){let s=a[i],v=pick[i]*sum;if(s<v){s+=b[i];j=1;if(s<v){s+=d[i];j=2;if(s<v){s+=e[i];j=3;if(s<v)j=4}}}}
    for(let m=0;m<3;m++)p[o+m]=(PAPER[m]+grain)*(1-k)+col[j][m]*k;p[o+3]=255}
-  g.putImageData(img,0,0);return c}}}
+  g.putImageData(img,0,0,0,y0,PX,y1-y0);return c}}}
 let GRAIN;
 
 // ---- the card. mm
@@ -67,29 +68,28 @@ function write(g,text,x,y,size){ // each digit has its own slot and its own smal
  g.font=`500 ${size}px Hand`;const slot=size*.4;let n=0;
  for(const part of text.match(/\d|[^\d]+/g)){const a=g.measureText(part).width;if(!/\d/.test(part)){g.fillText(part,x,y);x+=a;continue}
   const r=random(n+++size*10);g.save();g.translate(x+slot/2,y+(r()-.5)*size*.07);g.rotate((r()-.5)*.13);g.scale(1+(r()-.5)*.09,1+(r()-.5)*.11);g.fillText(part,-a/2,0);g.restore();x+=slot}return x}
-function at(T){ // where the run is: most of a beat happens right after the foot lands
- const u=clamp((T-T0)/(T1-T0))*BEATS,i=Math.min(BEATS-1,Math.floor(u)),f=u-i,e=1-(1-f)**3;return{i,f,e,p:(i+e)/BEATS,on:T>=T0&&T<T1+BEAT}}
-function draw(g,w,T,paper,set){ // the whole film is a function of T
+function at(T){ // share of the run, 0 to 1: a slow start, a steady middle, a slow end
+ const t=Math.min(RUN,Math.max(0,T-T0)),up=(x)=>x>=SOFT?x-SOFT/2:SOFT*((x/SOFT)**3-(x/SOFT)**4/2);return(t<=RUN/2?up(t):RUN-SOFT-up(RUN-t))/(RUN-SOFT)}
+function marks(p){const n=D.ends.length-1,i=Math.min(n-1,Math.floor(p*n));return Math.round(D.ends[i]+(p*n-i)*(D.ends[i+1]-D.ends[i]))}
+function draw(g,w,T,paper,set,live){ // the whole film is a function of T
  const k=w/VW;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,VW,VH);
- const c=at(Math.floor(T*24+1e-6)/24),n=at(T),art=paper.to(c.p?Math.round(D.ends[c.i]+c.e*(D.ends[c.i+1]-D.ends[c.i])):0,set);
- // the step: the sheet dips, tilts to the side of the foot, and comes back
- const b=T<T0?0:Math.min(BEATS,Math.floor((T-T0)/BEAT)),s=T<T0||b>=BEATS?9:(T-T0)-b*BEAT,hit=s>1?0:Math.min(1,s/.045)*Math.exp(-s*9)*Math.cos(s*13),side=b%2?1:-1;
- g.save();g.translate(X+CW/2,Y+CH/2+hit*1.15);g.rotate(side*hit*.0065);g.scale(1-hit*.006,1-hit*.006);g.translate(-CW/2,-CH/2);
- g.save();g.shadowColor="rgba(20,28,36,.22)";g.shadowBlur=(3.6-hit*2.2)*k;g.shadowOffsetY=(1.3-hit*.9)*k;g.fillStyle=`rgb(${PAPER})`;g.fillRect(0,0,CW,CH);g.restore();
+ const p=at(T),art=paper.to(marks(p),set,live&&T<T1);
+ g.save();g.translate(X,Y);
+ g.save();g.shadowColor="rgba(20,28,36,.22)";g.shadowBlur=3.6*k;g.shadowOffsetY=1.3*k;g.fillStyle=`rgb(${PAPER})`;g.fillRect(0,0,CW,CH);g.restore();
  g.save();g.beginPath();g.rect(0,0,CW,CH);g.clip();g.drawImage(GRAIN,0,0,CH,CH);g.restore();
  g.drawImage(art,M,M,B,B);
- g.fillStyle=g.strokeStyle=INK;const p=n.p,mm=(v)=>String(Math.floor(v/60))+":"+String(Math.floor(v%60)).padStart(2,"0");
+ g.fillStyle=g.strokeStyle=INK;const mm=(v)=>String(Math.floor(v/60))+":"+String(Math.floor(v%60)).padStart(2,"0");
  // made-up numbers: distance grows, average pace and average heart rate find their level
  write(g,(7.5*p).toFixed(2)+" km",M+.5,82,7.2);write(g,p?mm(360+24*(1-p)**2)+" /km":"0:00 /km",M+25.5,82,7.2);
  write(g,String(p?Math.round(148-34*(1-p)**2.2):0).padStart(p?3:1," ")+" bpm",M+.5,88.2,5.2);write(g,"25 dec 2026",M+19,88.2,5.2);
  const l=ROUTE(p),q=l.at(-1);g.save();g.translate(M+B-20.2,75.6);g.lineWidth=.5;g.lineCap=g.lineJoin="round";g.beginPath();l.forEach((v,i)=>g[i?"lineTo":"moveTo"](...v));g.stroke();
- const dot=T<T1?1:1-clamp((T-T1)/.5);if(dot){g.globalAlpha=dot;g.fillStyle=SETS[set][0];g.beginPath();g.arc(...q,.85+.5*Math.max(0,hit),0,7);g.fill()}g.restore();
+ const dot=T<T1?1:1-clamp((T-T1)/.5);if(dot){g.globalAlpha=dot;g.fillStyle=SETS[set][0];g.beginPath();g.arc(...q,.95,0,7);g.fill()}g.restore();
  g.restore()}
 
 // ---- the page
 let set="sea",T=0,last=0,held=false,main,g=$("stage").getContext("2d");
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function show(){draw(g,$("stage").width,T,main,set);$("keep").hidden=T<T1;$("skip").hidden=$("pause").hidden=T>=T1}
+function show(){draw(g,$("stage").width,T,main,set,!held);$("keep").hidden=T<T1;$("skip").hidden=$("pause").hidden=T>=T1}
 function size(){const w=Math.round($("stage").clientWidth*Math.min(2,devicePixelRatio||1));$("stage").width=w;$("stage").height=w*VH/VW;$("stage").style.aspectRatio=VW+"/"+VH;show()}
 function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!held&&T<END){T=Math.min(END,T+dt);show()}requestAnimationFrame(tick)}
 const go=()=>{held=false;$("pause").textContent="hold"};
