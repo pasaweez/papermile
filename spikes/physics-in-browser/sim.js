@@ -32,15 +32,14 @@ export function random(seed) { // mulberry32
 }
 
 /** Simulates one stretch of the run. Returns a flat array: x, y, stick, wear, x, y, ... Wear is force x slide.
- * watch(t, data, phase, contacts) is called after each step, to record how the sticks move.
- * size scales the sticks. rest adds seconds with no shaking at the end, so the sticks fall and lie still. */
-export function simulate(mj, run, start, duration, seed, { box = BOX, size = 1, watch, rest = 0 } = {}) {
+ * size scales the sticks. */
+export function simulate(mj, run, start, duration, seed, { box = BOX, size = 1 } = {}) {
   const model = mj.MjModel.from_xml_string(boxXml(box, size)), data = new mj.MjData(model);
   const rnd = random(seed), out = [], vel = new Float64Array(30);
   const f = run.steps / run.seconds, gravity = model.opt.gravity;
   const FIRST = 6; // geoms 0 to 5 are walls, and 0 is the paper
   let phase = 0, last = -1, side = 1, k0 = 1, k1 = 1, k2 = 1;
-  const steps = Math.floor((duration + 1 + rest) / DT);
+  const steps = Math.floor((duration + 1) / DT);
   for (let n = 0; n < steps; n++) {
     const t = n * DT, i = Math.min(Math.floor(start + t), run.power.length - 1);
     phase += f * DT;
@@ -55,10 +54,8 @@ export function simulate(mj, run, start, duration, seed, { box = BOX, size = 1, 
     gravity[0] = -side * 0.35 * G * w * k2 * Math.sin(Math.PI * p);
     gravity[1] = -G - up;
     gravity[2] = -fore;
-    if (t >= duration + 1) { gravity[0] = gravity[2] = 0; gravity[1] = -G; }
     vel.set(data.qvel); // contacts and forces belong to the state before the step, so the velocity must too
     mj.mj_step(model, data);
-    watch?.(t, data, phase, out.length / 4);
     if (t < 1 || !data.ncon) continue; // the first second lets the sticks settle in
     const contacts = data.contact;
     let force, xpos, xmat;
