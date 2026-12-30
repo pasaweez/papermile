@@ -6,9 +6,11 @@ Papermile is a free web page. It needs no account, and your file never leaves yo
 
 **[Open Papermile](https://papermile.helix-code-labs.com)**
 
-<a href="https://papermile.helix-code-labs.com">
-  <img src="docs/showcase/papermile.png" alt="Papermile with a finished sheet. Blue dust covers the paper, thick at the bottom and thin near the top. Below it are 7.20 km, 5:33 /km, 148 bpm, the date, and a small line of the route. Under the sheet are the buttons, six color sets, two papers, and the map switch.">
-</a>
+<p align="center">
+  <a href="https://papermile.helix-code-labs.com"><img src="docs/showcase/phone.gif" width="300" alt="On a phone: choose a run file, watch blue dust fill the empty sheet while the numbers count up and the route line grows, then change the dust to sunset colors and the paper to black."></a>
+</p>
+
+This clip shows it on a phone, with a made-up run. It leaves out the wait while the page works out the dust.
 
 ## What you can do
 
@@ -17,11 +19,11 @@ Papermile is a free web page. It needs no account, and your file never leaves yo
 - **Keep the sheet.** On a phone it opens the share menu. On a computer it saves a PNG of 1560 × 1820 pixels.
 - **Take the route off.** Press "map", and the line is gone from the sheet and from the PNG.
 
-This clip shows it on a phone, with a made-up run. It leaves out the wait while the page works out the dust.
+This is a finished sheet on a computer.
 
-<p align="center">
-  <img src="docs/showcase/phone.gif" width="300" alt="On a phone: choose a run file, watch blue dust fill the empty sheet while the numbers count up and the route line grows, then change the dust to sunset colors and the paper to black.">
-</p>
+<a href="https://papermile.helix-code-labs.com">
+  <img src="docs/showcase/papermile.png" alt="Papermile with a finished sheet. Blue dust covers the paper, thick at the bottom and thin near the top. Below it are 7.20 km, 5:33 /km, 148 bpm, the date, and a small line of the route. Under the sheet are the buttons, six color sets, two papers, and the map switch.">
+</a>
 
 ## Get your run file
 
